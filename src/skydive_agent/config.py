@@ -214,6 +214,22 @@ class AgentConfig:
     allow_slow_bash: bool = True
     slow_bash_timeout_s: float = 30.0
     slow_max_tool_rounds: int = 12
+    # Gemini HTTP fast runtime profile, safe action batching, adaptive visual settle & async archival
+    gemini_fast_profile: str = "off"  # "off" | "auto" | "on"
+    gemini_reflect_policy: str = "smart"  # "on_anomaly" | "smart" | "always"
+    gemini_batch_max_gui_actions: int = 1
+    batch_inter_action_ms: int = 60
+    batch_abort_global_diff: float = 0.40
+    batch_abort_roi_diff: float = 0.12
+    adaptive_settle_enabled: str = "off"  # "off" | "auto" | "on"
+    adaptive_settle_min_ms: int = 80
+    adaptive_settle_max_ms: int = 900
+    adaptive_settle_transition_ms: int = 750
+    adaptive_settle_poll_ms: int = 70
+    adaptive_settle_change_threshold: float = 0.01
+    adaptive_settle_stable_threshold: float = 0.004
+    adaptive_settle_stable_frames: int = 2
+    async_frame_archive: bool = False
 
 
 @dataclass
@@ -224,6 +240,9 @@ class AppConfig:
     vad: VADConfig = field(default_factory=VADConfig)
     asr: ASRConfig = field(default_factory=ASRConfig)
     agent: AgentConfig = field(default_factory=AgentConfig)
+    _gemini_preset_snapshot: dict[tuple[str, str], Any] = field(default_factory=dict, repr=False, compare=False)
+    _explicit_llm_keys: set[str] = field(default_factory=set, repr=False, compare=False)
+    _explicit_agent_keys: set[str] = field(default_factory=set, repr=False, compare=False)
 
 
 def _apply_section(target: Any, data: dict[str, Any]) -> None:
@@ -256,52 +275,140 @@ def _load_local_env(env_path: Path) -> None:
         pass
 
 
-def _apply_llm_performance_env(cfg: AppConfig) -> None:
+GEMINI_HTTP_ROBUST_LLM_DEFAULTS: dict[str, Any] = {
+    "gemini_http_transport": "native",
+    "gemini_wire_cache_strategy": "stateless_compact",
+    "gemini_fast_media_resolution": "MEDIA_RESOLUTION_MEDIUM",
+    "gemini_wire_image_format": "webp",
+    "gemini_wire_max_edge": 640,
+    "gemini_wire_image_quality": 55,
+    "gemini_hedge_enabled": True,
+    "gemini_fast_hedge_delay_ms": 900,
+}
+
+GEMINI_HTTP_ROBUST_AGENT_DEFAULTS: dict[str, Any] = {
+    "coord_space": "normalized",
+    "gemini_fast_profile": "on",
+    "gemini_reflect_policy": "on_anomaly",
+    "gemini_batch_max_gui_actions": 2,
+    "batch_inter_action_ms": 20,
+    "adaptive_settle_enabled": "on",
+    "adaptive_settle_min_ms": 50,
+    "adaptive_settle_poll_ms": 25,
+    "async_frame_archive": True,
+}
+
+
+def apply_gemini_http_robust_preset(
+    cfg: AppConfig,
+    *,
+    explicit_llm_keys: set[str] | frozenset[str] = frozenset(),
+    explicit_agent_keys: set[str] | frozenset[str] = frozenset(),
+) -> dict[tuple[str, str], Any]:
+    """Apply validated Gemini HTTP robust defaults only to non-overridden fields.
+
+    Returns a snapshot mapping `(section_name, field_name) -> previous_value` so switching
+    back to a non-Gemini dialect can cleanly restore prior settings.
+    """
+    snapshot: dict[tuple[str, str], Any] = {}
+    for sec_name, target, defaults, explicit in (
+        ("llm", cfg.llm, GEMINI_HTTP_ROBUST_LLM_DEFAULTS, explicit_llm_keys),
+        ("agent", cfg.agent, GEMINI_HTTP_ROBUST_AGENT_DEFAULTS, explicit_agent_keys),
+    ):
+        for key, value in defaults.items():
+            if key in explicit or not hasattr(target, key):
+                continue
+            prev = getattr(target, key)
+            if prev != value:
+                snapshot[(sec_name, key)] = prev
+                setattr(target, key, value)
+    return snapshot
+
+
+def restore_gemini_http_preset(
+    cfg: AppConfig,
+    snapshot: dict[tuple[str, str], Any],
+    *,
+    explicit_llm_keys: set[str] | frozenset[str] = frozenset(),
+    explicit_agent_keys: set[str] | frozenset[str] = frozenset(),
+) -> None:
+    """Restore fields previously auto-applied by `apply_gemini_http_robust_preset`."""
+    for (sec_name, key), prev_val in snapshot.items():
+        if sec_name == "llm" and key in explicit_llm_keys:
+            continue
+        if sec_name == "agent" and key in explicit_agent_keys:
+            continue
+        target = getattr(cfg, sec_name, None)
+        if target is not None and hasattr(target, key):
+            setattr(target, key, prev_val)
+
+
+def _apply_performance_env(cfg: AppConfig) -> tuple[set[str], set[str]]:
     choices = {
         "gemini_http_transport": ("openai_compat", "native", "auto"),
         "gemini_wire_cache_strategy": ("stateless_compact", "block_evict", "sliding_window"),
         "gemini_wire_image_format": ("jpeg", "webp"),
+        "gemini_fast_profile": ("off", "auto", "on"),
+        "gemini_reflect_policy": ("on_anomaly", "smart", "always"),
+        "adaptive_settle_enabled": ("off", "auto", "on"),
     }
-    for spec in fields(cfg.llm):
-        name = spec.name
-        if not (name.startswith("gemini_") or name == "fast_model"):
-            continue
-        if name in ("gemini_http_max_inline_images", "gemini_fast_reasoning_effort"):
-            continue
-        key = name.upper()
-        raw = os.getenv("SKYDIVE_" + key)
-        if raw is None and name != "fast_model" and not key.startswith("GEMINI_"):
-            raw = os.getenv("SKYDIVE_GEMINI_" + key)
-        if raw is None or not raw.strip():
-            continue
-        value = raw.strip()
-        try:
-            if name in choices:
-                if value.lower() in choices[name]:
-                    setattr(cfg.llm, name, value.lower())
-            elif name == "fast_model":
-                cfg.llm.fast_model = sanitize_ascii_field(value)
-            elif name.endswith("_media_resolution"):
-                setattr(cfg.llm, name, value.upper())
-            elif isinstance(spec.default, bool):
-                flag = value.lower()
-                if flag in ("1", "true", "yes", "on", "0", "false", "no", "off"):
-                    setattr(cfg.llm, name, flag in ("1", "true", "yes", "on"))
-            else:
-                number = int(value)
-                if name == "gemini_thinking_budget":
-                    number = max(-1, number)
-                elif name == "gemini_wire_image_quality":
-                    number = min(100, max(1, number))
+    explicit_llm: set[str] = set()
+    explicit_agent: set[str] = set()
+    for sec_name, section, explicit in (("llm", cfg.llm, explicit_llm), ("agent", cfg.agent, explicit_agent)):
+        for spec in fields(section):
+            name = spec.name
+            if not (name.startswith(("gemini_", "batch_", "adaptive_settle_")) or name in ("fast_model", "async_frame_archive")):
+                continue
+            if name in ("gemini_http_max_inline_images", "gemini_fast_reasoning_effort"):
+                continue
+            key = name.upper()
+            raw = os.getenv("SKYDIVE_" + key)
+            if raw is None and not key.startswith("GEMINI_") and name != "fast_model":
+                raw = os.getenv("SKYDIVE_GEMINI_" + key)
+            if raw is None or not raw.strip():
+                continue
+            value = raw.strip()
+            try:
+                if name in choices:
+                    if value.lower() in choices[name]:
+                        setattr(section, name, value.lower())
+                        explicit.add(name)
+                elif name == "fast_model":
+                    cfg.llm.fast_model = sanitize_ascii_field(value)
+                    explicit.add(name)
+                elif name.endswith("_media_resolution"):
+                    setattr(section, name, value.upper())
+                    explicit.add(name)
+                elif isinstance(spec.default, bool):
+                    flag = value.lower()
+                    if flag in ("1", "true", "yes", "on", "0", "false", "no", "off"):
+                        setattr(section, name, flag in ("1", "true", "yes", "on"))
+                        explicit.add(name)
+                elif isinstance(spec.default, float):
+                    if 0 <= (ratio := float(value)) <= 1:
+                        setattr(section, name, ratio)
+                        explicit.add(name)
                 else:
-                    number = max(0, number)
-                setattr(cfg.llm, name, number)
-        except ValueError:
-            continue
+                    number = int(value)
+                    if name == "gemini_thinking_budget":
+                        number = max(-1, number)
+                    elif name == "gemini_wire_image_quality":
+                        number = min(100, max(1, number))
+                    elif name == "gemini_batch_max_gui_actions":
+                        number = min(2, max(1, number))
+                    else:
+                        number = max(1 if name in ("adaptive_settle_poll_ms", "adaptive_settle_stable_frames") else 0, number)
+                    setattr(section, name, number)
+                    explicit.add(name)
+            except ValueError:
+                continue
+    return explicit_llm, explicit_agent
 
 
 def load_config(path: str | Path | None = None) -> AppConfig:
     cfg = AppConfig()
+    explicit_llm: set[str] = set()
+    explicit_agent: set[str] = set()
     if path is not None:
         p = Path(path).expanduser().resolve()
         in_app_bundle = ".app/Contents/" in p.as_posix()
@@ -313,6 +420,10 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         for sec in ("server", "llm", "context", "vad", "asr", "agent"):
             if isinstance(raw.get(sec), dict):
                 _apply_section(getattr(cfg, sec), raw[sec])
+                if sec == "llm":
+                    explicit_llm.update(raw[sec].keys())
+                elif sec == "agent":
+                    explicit_agent.update(raw[sec].keys())
         # Resolve relative runs_dir safely: never write inside a signed/read-only `.app` bundle or read-only DMG!
         runs_p = Path(cfg.context.runs_dir).expanduser()
         if not runs_p.is_absolute():
@@ -325,7 +436,9 @@ def load_config(path: str | Path | None = None) -> AppConfig:
             if cwd is None or not os.access(cwd, os.W_OK):
                 cfg.context.runs_dir = str((_default_user_data_dir() / runs_p).resolve())
 
-    _apply_llm_performance_env(cfg)
+    env_llm, env_agent = _apply_performance_env(cfg)
+    explicit_llm.update(env_llm)
+    explicit_agent.update(env_agent)
     if v := os.environ.get("SKYDIVE_DS_HOST"):
         cfg.server.host = v
     if v := os.environ.get("SKYDIVE_DS_PORT"):
@@ -377,4 +490,16 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         cfg.agent.adb_serial = v.strip()
     if v := os.environ.get("SKYDIVE_ADB_PATH"):
         cfg.agent.adb_path = v.strip()
+
+    from .llm.gemini_http import is_gemini_http
+
+    cfg._explicit_llm_keys.update(explicit_llm)
+    cfg._explicit_agent_keys.update(explicit_agent)
+    if is_gemini_http(cfg.llm):
+        snap = apply_gemini_http_robust_preset(
+            cfg,
+            explicit_llm_keys=cfg._explicit_llm_keys,
+            explicit_agent_keys=cfg._explicit_agent_keys,
+        )
+        cfg._gemini_preset_snapshot.update(snap)
     return cfg

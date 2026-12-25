@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import io
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -32,13 +33,85 @@ class ScreenFrame:
         return format_ts(self.ts)
 
     def data_url(self) -> str:
-        b64 = base64.b64encode(self.jpeg_bytes).decode("ascii")
-        return f"data:{self.mime_type};base64,{b64}"
+        cached = self.__dict__.get("_cached_data_url")
+        if cached is None:
+            b64 = base64.b64encode(self.jpeg_bytes).decode("ascii")
+            cached = f"data:{self.mime_type};base64,{b64}"
+            try:
+                object.__setattr__(self, "_cached_data_url", cached)
+            except (AttributeError, TypeError):
+                pass
+        return cached
+
+    def thumb_gray_64x36(self) -> Any:
+        if "_cached_thumb_64x36" not in self.__dict__:
+            try:
+                import numpy as np
+                from PIL import Image
+
+                with Image.open(io.BytesIO(self.jpeg_bytes)) as image:
+                    image.draft("L", (64, 36))
+                    thumb = np.asarray(image.convert("L").resize((64, 36)), dtype=np.int16)
+                    thumb.setflags(write=False)
+            except Exception:
+                thumb = None
+            object.__setattr__(self, "_cached_thumb_64x36", thumb)
+        return self.__dict__["_cached_thumb_64x36"]
+
+    def downscale_cached(self, max_edge: int, jpeg_quality: int = 65) -> ScreenFrame:
+        if max_edge <= 0 or max(self.width, self.height) <= max_edge:
+            return self
+        cache = self.__dict__.setdefault("_downscale_cache", {})
+        key = (max_edge, jpeg_quality)
+        if key in cache:
+            return cache[key]
+        try:
+            from PIL import Image
+
+            with Image.open(io.BytesIO(self.jpeg_bytes)) as image:
+                scale = max_edge / max(image.size)
+                if scale >= 1:
+                    return self
+                size = tuple(max(1, int(n * scale)) for n in image.size)
+                resized = image.convert("RGB").resize(size, Image.Resampling.LANCZOS)
+                buf = io.BytesIO()
+                resized.save(buf, format="JPEG", quality=jpeg_quality)
+        except Exception:
+            return self
+        result = ScreenFrame(buf.getvalue(), *size, seq=self.seq, ts=self.ts)
+        if len(cache) >= 2:
+            cache.pop(next(iter(cache)))
+        cache[key] = result
+        return result
 
     def estimate_image_tokens(self, default_tokens: int = 900) -> int:
         if self.width > 0 and self.height > 0:
             return max(512, min(1600, (self.width * self.height) // 600))
         return default_tokens
+
+
+def masked_frame_diff(
+    prev: ScreenFrame | None,
+    curr: ScreenFrame,
+    *,
+    roi_norm: tuple[float, float, float, float] | None = None,
+    threshold: int = 15,
+) -> float:
+    """Return changed fraction, treating missing or unreadable frames as new."""
+    if prev is None:
+        return 1.0
+    a, b = prev.thumb_gray_64x36(), curr.thumb_gray_64x36()
+    if a is None or b is None:
+        return 1.0
+    x0, y0, x1, y1 = 0, 1, 64, 36
+    if roi_norm is not None:
+        cx, cy, hw, hh = roi_norm
+        x0, x1 = max(0, int((cx - hw) * 64)), min(64, int((cx + hw) * 64))
+        y0, y1 = max(1, int((cy - hh) * 36)), min(36, int((cy + hh) * 36))
+    if x0 >= x1 or y0 >= y1:
+        return 0.0
+    delta = a[y0:y1, x0:x1] - b[y0:y1, x0:x1]
+    return float((abs(delta) >= threshold).mean())
 
 
 @dataclass(frozen=True)

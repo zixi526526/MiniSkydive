@@ -86,9 +86,11 @@ class PostActionReflector:
         session_index: str = "",
         frame_warning: str = "",
         coord_space: str = "pixel",
+        system_prompt_override: str | None = None,
     ) -> ReflectionReport:
         executed = "\n".join(
-            f"- [{format_ts(r.finished_at)}] {r.command.raw} -> {'ok' if r.ok else 'error: ' + (r.error or 'unknown')}"
+            f"- [{format_ts(r.finished_at)}] {r.command.raw} -> "
+            f"{f'SKIPPED({r.error})' if (r.simulated and r.error) else ('ok' if r.ok else 'error: ' + (r.error or 'unknown'))}"
             for r in action_results
         ) or "- (no commands executed)"
 
@@ -149,6 +151,7 @@ class PostActionReflector:
             frame=post_action_frame,
             extra_frames=None,
             tag_prefix=f"reflect_step_{step}",
+            system_prompt_override=system_prompt_override,
         )
 
     async def evaluate_with_recall(
@@ -160,6 +163,7 @@ class PostActionReflector:
         recalled: HistoryRecallResult,
         history_path: str,
         recall_index: int = 1,
+        system_prompt_override: str | None = None,
     ) -> ReflectionReport:
         """Feed recalled past actions AND screenshots from a requested interval back to the slow model."""
         recall_prompt = (
@@ -180,6 +184,7 @@ class PostActionReflector:
             frame=primary,
             extra_frames=extras,
             tag_prefix=f"reflect_recall_{recall_index}_step_{step}",
+            system_prompt_override=system_prompt_override,
         )
 
     async def evaluate_with_bash(
@@ -190,6 +195,7 @@ class PostActionReflector:
         memory: SharedKVCacheMemory32K,
         bash_result: BashExecResult,
         tool_index: int = 1,
+        system_prompt_override: str | None = None,
     ) -> ReflectionReport:
         """Feed slow-model bash stdout/stderr/exit_code back into the shared append-only memory."""
         bash_prompt = (
@@ -208,6 +214,7 @@ class PostActionReflector:
             frame=None,
             extra_frames=None,
             tag_prefix=f"reflect_bash_{tool_index}_step_{step}",
+            system_prompt_override=system_prompt_override,
         )
 
     async def cleanup_proactive_state(
@@ -217,6 +224,7 @@ class PostActionReflector:
         current_watches: list[str],
         memory: SharedKVCacheMemory32K,
         step: int = 1,
+        system_prompt_override: str | None = None,
     ) -> ProactiveStateCleanup:
         """Low-think System 2 cleanup after a proactive alert: drop only resolved items, keep outer watches."""
         watch_block = "\n".join(f"- {w}" for w in current_watches) or "(infer active monitoring/nested tasks from conversation)"
@@ -230,7 +238,9 @@ class PostActionReflector:
         )
         memory.append_user(prompt, frame=None, tag=f"state_cleanup_step_{step}_prompt")
         try:
-            res: LLMCallResult = await self.llm.reflect_low_thinking(memory.messages())
+            res: LLMCallResult = await self.llm.reflect_low_thinking(
+                memory.messages(system_prompt_override=system_prompt_override)
+            )
         except BaseException:
             fallback = {"resolved_items": [], "remaining_active_watches": list(current_watches), "should_keep_watching": bool(current_watches)}
             memory.append_assistant(json.dumps(fallback, ensure_ascii=False), tag=f"state_cleanup_step_{step}_interrupted")
@@ -256,6 +266,7 @@ class PostActionReflector:
         frame: ScreenFrame | None,
         extra_frames: list[ScreenFrame] | None,
         tag_prefix: str,
+        system_prompt_override: str | None = None,
     ) -> ReflectionReport:
         # Append directly onto the shared multi-turn memory -> 100% prefix hit with the preceding call!
         evicted = memory.append_user(
@@ -264,7 +275,7 @@ class PostActionReflector:
             extra_frames=extra_frames,
             tag=f"{tag_prefix}_prompt",
         )
-        messages = memory.messages()
+        messages = memory.messages(system_prompt_override=system_prompt_override)
         try:
             res: LLMCallResult = await self.llm.reflect_low_thinking(messages)
         except BaseException:

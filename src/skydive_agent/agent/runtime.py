@@ -34,13 +34,31 @@ from ..audio.vad import StreamingVAD, make_vad
 from ..config import AppConfig
 from ..context.history_store import HistoryStore, parse_recall_directive
 from ..context.memory import SharedKVCacheMemory32K
+from ..llm import gemini_http
 from ..llm.client import DualModeLLM, UnifiedDualModeLLM
-from ..types import ActionCommand, ActionResult, EngineEvent, ReflectionDecision, ScreenFrame, format_ts
-from .prompts import build_system_prompt
+from ..types import ActionCommand, ActionResult, EngineEvent, ReflectionDecision, ScreenFrame, format_ts, masked_frame_diff
+from .prompts import (
+    build_gemini_cleanup_system_prompt,
+    build_gemini_fast_system_prompt,
+    build_gemini_reflect_system_prompt,
+    build_system_prompt,
+)
 from .reflector import PostActionReflector
 
 EventCallback = Callable[[EngineEvent], Awaitable[None] | None]
 _OVERLAY_VERBS = frozenset({"pen", "marker", "label", "caption", "clear"})
+_POINTER_VERBS = frozenset({"click", "double_click", "right_click", "move", "drag", "scroll"})
+_NON_MUTATING_GUI_VERBS = frozenset({"say", "done", "noop", "escalate", "wait"}) | _OVERLAY_VERBS
+_BARRIER_VERBS = frozenset({"open_app", "open_url", "scroll", "wait", "escalate", "noop", "done"})
+_BARRIER_PRESS_KEYS = frozenset({"enter", "return", "esc", "escape", "f5", "back", "home", "recent", "win", "super"})
+_NAV_CLOSE_HOTKEYS = frozenset({
+    "cmd+w", "ctrl+w", "cmd+q", "ctrl+q", "alt+f4",
+    "cmd+l", "ctrl+l", "cmd+t", "ctrl+t", "cmd+r", "ctrl+r",
+    "cmd+n", "ctrl+n", "cmd+shift+t", "ctrl+shift+t",
+    "cmd+tab", "alt+tab", "cmd+[", "cmd+]", "alt+left", "alt+right",
+    "cmd+left", "cmd+right", "cmd+space", "ctrl+tab", "ctrl+shift+tab",
+    "f5",
+})
 _EARLY_PARTIAL_SAFE_VERBS = _OVERLAY_VERBS | frozenset({
     "say", "open_app", "open_url", "move", "click", "double_click", "scroll", "wait", "noop",
 })
@@ -48,6 +66,64 @@ _FAST_OUTPUT = (
     "Emit exactly one GUI command, or stream the full sequence of screen overlay lines followed by done, "
     'or reply with `say "..."` + `done` (never output `noop` to a direct user request). No thinking or prose.'
 )
+_GEMINI_FAST_OUTPUT = "Command lines only."
+
+
+def _is_mutating_gui_cmd(cmd: ActionCommand) -> bool:
+    return cmd.verb.lower() not in _NON_MUTATING_GUI_VERBS
+
+
+def _is_batch_barrier_cmd(cmd: ActionCommand) -> bool:
+    v = cmd.verb.lower()
+    if v in _BARRIER_VERBS:
+        return True
+    keys = [str(k).strip().lower() for k in (cmd.args.get("keys") or [])]
+    if v == "press":
+        return any(k in _BARRIER_PRESS_KEYS for k in keys)
+    if v == "hotkey":
+        combo = "+".join(keys)
+        return (
+            combo in _NAV_CLOSE_HOTKEYS
+            or bool(set(keys) & {"return", "enter", "escape", "esc"})
+            or (
+                any(m in keys for m in ("cmd", "command", "super", "meta", "ctrl", "control", "alt"))
+                and bool(set(keys) & {"w", "q", "t", "n", "l", "r", "tab", "f4", "space", "[", "]"})
+            )
+        )
+    return False
+
+
+def _is_nav_action(cmd: ActionCommand) -> bool:
+    v = cmd.verb.lower()
+    if v in ("open_app", "open_url"):
+        return True
+    if v == "press":
+        keys = [str(k).strip().lower() for k in (cmd.args.get("keys") or [])]
+        return any(k in ("enter", "return") for k in keys)
+    return False
+
+
+def _pointer_norm_xy(
+    cmd: ActionCommand,
+    frame: ScreenFrame | None,
+    coord_space: str,
+) -> tuple[float, float] | None:
+    v = cmd.verb.lower()
+    a = cmd.args
+    if v in ("click", "double_click", "right_click", "move", "scroll") and "x" in a and "y" in a:
+        x, y = float(a["x"]), float(a["y"])
+    elif v == "drag" and "x1" in a and "y1" in a:
+        x, y = float(a["x1"]), float(a["y1"])
+    else:
+        return None
+    if coord_space == "pixel":
+        if frame is None or frame.width <= 0 or frame.height <= 0:
+            return None
+        return (
+            max(0.0, min(1.0, x / float(frame.width))),
+            max(0.0, min(1.0, y / float(frame.height))),
+        )
+    return (max(0.0, min(1.0, x / 1000.0)), max(0.0, min(1.0, y / 1000.0)))
 
 
 class SkyDiveRuntime:
@@ -75,13 +151,17 @@ class SkyDiveRuntime:
             self.history = HistoryStore(self.cfg.context.runs_dir)
         self._owns_llm = llm is None
         self._owns_asr = asr is None
-        self.llm: DualModeLLM = llm or UnifiedDualModeLLM(self.cfg.llm, session_id=self.history.session_id)
+        self.llm: DualModeLLM = llm or UnifiedDualModeLLM(
+            self.cfg.llm,
+            session_id=self.history.session_id,
+            coord_space=self.cfg.agent.coord_space,
+        )
         self.asr: FastASR = asr or make_asr(self.cfg.asr)
         self._custom_executor = executor is not None
         self.executor: ActionExecutor = executor or self._build_default_executor()
         self.vad: StreamingVAD = make_vad(self.cfg.vad)
         self.memory = SharedKVCacheMemory32K(
-            build_system_prompt(self._resolved_target(), coord_space=self.cfg.agent.coord_space),
+            self._build_fast_system_prompt(),
             self.cfg.context,
         )
         self.reflector = PostActionReflector(self.llm)
@@ -139,6 +219,7 @@ class SkyDiveRuntime:
         step_results: list[ActionResult],
         *,
         coord_space: str = "pixel",
+        include_failed: bool = False,
     ) -> tuple[ScreenFrame | None, tuple[int, int] | None]:
         """Draw a crisp red crosshair at the last pointer target and mirror desktop overlay ink strokes
         so closed-loop verification sees `OverlayPanel` drawings excluded from ScreenCaptureKit."""
@@ -146,6 +227,8 @@ class SkyDiveRuntime:
             return None, None
         pt: tuple[int, int] | None = None
         for r in reversed(step_results):
+            if r.simulated or (not r.ok and not include_failed):
+                continue
             v = r.command.verb.lower()
             a = r.command.args
             if v in ("click", "double_click", "right_click", "move", "scroll") and "x" in a and "y" in a:
@@ -307,11 +390,45 @@ class SkyDiveRuntime:
     def _resolved_target(self) -> str:
         return normalize_device_target(self.cfg.agent.device_target)
 
+    def _is_gemini_http_mode(self) -> bool:
+        return gemini_http.is_gemini_http(self.cfg.llm)
+
+    def _use_gemini_fast_profile(self) -> bool:
+        mode = (self.cfg.agent.gemini_fast_profile or "off").strip().lower()
+        return mode == "on" or (mode == "auto" and self._is_gemini_http_mode())
+
+    def _use_adaptive_settle(self) -> bool:
+        mode = (self.cfg.agent.adaptive_settle_enabled or "off").strip().lower()
+        return mode == "on" or (mode == "auto" and self._is_gemini_http_mode())
+
+    def _build_fast_system_prompt(self) -> str:
+        target = self._resolved_target()
+        if self._use_gemini_fast_profile():
+            return build_gemini_fast_system_prompt(
+                target,
+                coord_space=self.cfg.agent.coord_space,
+                allow_batching=(self.cfg.agent.gemini_batch_max_gui_actions >= 2),
+            )
+        return build_system_prompt(target, coord_space=self.cfg.agent.coord_space)
+
+    def _save_frame(self, frame: ScreenFrame, *, label: str) -> ScreenFrame:
+        save_fn = self.history.save_frame
+        is_monkeypatched = (
+            getattr(save_fn, "__func__", None) is not HistoryStore.save_frame
+            if isinstance(self.history, HistoryStore)
+            else True
+        )
+        if (
+            self.cfg.agent.async_frame_archive
+            and not is_monkeypatched
+            and hasattr(self.history, "save_frame_async")
+        ):
+            return self.history.save_frame_async(frame, label=label)
+        return save_fn(frame, label=label)
+
     def sync_target_prompt(self) -> bool:
         """Keep Message 0 aligned with the active resolved device target."""
-        return self.memory.set_system_prompt(
-            build_system_prompt(self._resolved_target(), coord_space=self.cfg.agent.coord_space)
-        )
+        return self.memory.set_system_prompt(self._build_fast_system_prompt())
 
     def _build_default_executor(self) -> ActionExecutor:
         if self.cfg.agent.dry_run:
@@ -456,10 +573,186 @@ class SkyDiveRuntime:
             ts=frame.ts,
             mime_type=frame.mime_type,
         )
-        saved = self.history.save_frame(sequenced, label=label)
+        saved = self._save_frame(sequenced, label=label)
         self._latest_frame = saved
         self._notify_frame_sync(saved, label)
         return saved
+
+    async def _pull_fresh_candidate(
+        self,
+        *,
+        fresh_after: float,
+        timeout_ms: int,
+    ) -> ScreenFrame | None:
+        """Pull one fresh unarchived ScreenFrame candidate without mutating `_latest_frame` or disk."""
+        if self._fresh_frame_provider is not None:
+            try:
+                cand = self._fresh_frame_provider(self._frame_seq + 1)
+                if inspect.isawaitable(cand):
+                    cand = await cand
+                if cand is not None and cand.ts > fresh_after:
+                    return cand
+            except Exception:
+                pass
+
+        if self._frame_provider is not None:
+            deadline = time.monotonic() + max(0.0, timeout_ms / 1000.0)
+            while True:
+                try:
+                    cand = await asyncio.to_thread(self._frame_provider, self._frame_seq + 1)
+                except Exception:
+                    cand = None
+                if cand is not None and cand.ts > fresh_after:
+                    return cand
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                await asyncio.sleep(min(0.04, remaining))
+            return None
+
+        if self.cfg.agent.auto_capture_screen:
+            try:
+                return await asyncio.to_thread(
+                    self._capture_native_screen,
+                    max_edge=self.cfg.agent.watch_max_edge,
+                    jpeg_quality=self.cfg.agent.jpeg_quality,
+                    seq=self._frame_seq + 1,
+                )
+            except Exception:
+                return None
+        return None
+
+    async def _capture_post_action_frame_adaptive(
+        self,
+        label: str,
+        *,
+        fresh_after: float,
+        pre_turn_frame: ScreenFrame | None,
+        step_results: list[ActionResult],
+        cached_first_fresh: ScreenFrame | None = None,
+    ) -> tuple[ScreenFrame | None, bool]:
+        """Adaptive visual settle with click-ROI transition awareness. Archives only the final frame."""
+        min_ms = max(0, int(self.cfg.agent.adaptive_settle_min_ms))
+        poll_s = max(0.01, self.cfg.agent.adaptive_settle_poll_ms / 1000.0)
+        change_thr = float(self.cfg.agent.adaptive_settle_change_threshold)
+        stable_thr = float(self.cfg.agent.adaptive_settle_stable_threshold)
+        stable_target = max(1, int(self.cfg.agent.adaptive_settle_stable_frames))
+        max_ms = max(min_ms, int(self.cfg.agent.adaptive_settle_max_ms))
+        transition_ms = max(min_ms, int(self.cfg.agent.adaptive_settle_transition_ms))
+
+        if min_ms > 0:
+            await asyncio.sleep(min_ms / 1000.0)
+        if self._cancel_event.is_set():
+            return self._latest_frame, False
+
+        first_fresh: ScreenFrame | None = (
+            cached_first_fresh
+            if (cached_first_fresh is not None and cached_first_fresh.ts > fresh_after)
+            else None
+        )
+        if first_fresh is None:
+            first_fresh = await self._pull_fresh_candidate(
+                fresh_after=fresh_after,
+                timeout_ms=max(0, int(self.cfg.agent.post_action_fresh_timeout_ms)),
+            )
+        if first_fresh is None:
+            return await self._capture_post_action_frame(label, fresh_after=fresh_after)
+
+        executed_cmds = [r.command for r in step_results if r.ok and not r.error]
+        is_nav_action = any(_is_nav_action(c) for c in executed_cmds)
+        last_ptr_cmd = next(
+            (c for c in reversed(executed_cmds) if c.verb.lower() in _POINTER_VERBS),
+            None,
+        )
+        click_roi_diff = 0.0
+        if last_ptr_cmd is not None and pre_turn_frame is not None:
+            norm_xy = _pointer_norm_xy(last_ptr_cmd, pre_turn_frame, self.cfg.agent.coord_space)
+            if norm_xy is not None:
+                click_roi_diff = masked_frame_diff(
+                    pre_turn_frame,
+                    first_fresh,
+                    roi_norm=(norm_xy[0], norm_xy[1], 0.05, 0.06),
+                )
+        is_transition = is_nav_action or (click_roi_diff >= 0.25)
+
+        t_start = time.monotonic()
+        prev = first_fresh
+        latest = first_fresh
+        if is_transition:
+            deadline = t_start + (transition_ms / 1000.0)
+            secondary_seen = False
+            stable_count = 0
+            while not self._cancel_event.is_set():
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    break
+                await asyncio.sleep(min(poll_s, rem))
+                if self._cancel_event.is_set():
+                    break
+                cand = await self._pull_fresh_candidate(
+                    fresh_after=prev.ts,
+                    timeout_ms=max(20, int(poll_s * 1000)),
+                )
+                if self._cancel_event.is_set():
+                    break
+                if cand is None:
+                    continue
+                step_diff = masked_frame_diff(prev, cand)
+                if not secondary_seen and masked_frame_diff(first_fresh, cand) >= change_thr:
+                    secondary_seen = True
+                    stable_target = 1
+                    stable_count = 0
+                elif step_diff < stable_thr:
+                    stable_count += 1
+                else:
+                    stable_count = 0
+                prev = cand
+                latest = cand
+                if secondary_seen and stable_count >= stable_target:
+                    break
+        else:
+            deadline = t_start + (min(400, max_ms) / 1000.0)
+            no_change_deadline = t_start + 0.200
+            change_seen = (
+                pre_turn_frame is not None
+                and masked_frame_diff(pre_turn_frame, first_fresh) >= change_thr
+            )
+            stable_count = 0
+            while not self._cancel_event.is_set():
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    break
+                if not change_seen and time.monotonic() >= no_change_deadline:
+                    break
+                wait_cap = rem if change_seen else min(rem, max(0.0, no_change_deadline - time.monotonic()))
+                await asyncio.sleep(min(poll_s, wait_cap))
+                if self._cancel_event.is_set():
+                    break
+                cand = await self._pull_fresh_candidate(
+                    fresh_after=prev.ts,
+                    timeout_ms=max(20, int(poll_s * 1000)),
+                )
+                if self._cancel_event.is_set():
+                    break
+                if cand is None:
+                    continue
+                step_diff = masked_frame_diff(prev, cand)
+                if not change_seen and (
+                    step_diff >= change_thr
+                    or (pre_turn_frame is not None and masked_frame_diff(pre_turn_frame, cand) >= change_thr)
+                ):
+                    change_seen = True
+                    stable_count = 0
+                elif step_diff < stable_thr:
+                    stable_count += 1
+                else:
+                    stable_count = 0
+                prev = cand
+                latest = cand
+                if change_seen and stable_count >= stable_target:
+                    break
+
+        return self._store_captured_frame(latest, label), True
 
     async def _capture_post_action_frame(
         self,
@@ -711,7 +1004,7 @@ class SkyDiveRuntime:
 
     def _ingest_live_frame(self, frame: ScreenFrame, *, label: str) -> ScreenFrame:
         """Downscale, deduplicate, sequence, and archive a live stream frame consistently."""
-        compact = self._downscale_frame(frame, self.cfg.agent.watch_max_edge)
+        compact = frame.downscale_cached(self.cfg.agent.watch_max_edge)
         if self._latest_frame is not None and compact.jpeg_bytes == self._latest_frame.jpeg_bytes:
             return self._latest_frame
         self._frame_seq += 1
@@ -721,9 +1014,9 @@ class SkyDiveRuntime:
             height=compact.height,
             seq=self._frame_seq,
             ts=compact.ts,
-            mime_type=compact.mime_type,
+            mime_type=frame.mime_type if compact is frame else compact.mime_type,
         )
-        saved = self.history.save_frame(sequenced, label=label)
+        saved = self._save_frame(sequenced, label=label)
         self._latest_frame = saved
         return saved
 
@@ -773,7 +1066,7 @@ class SkyDiveRuntime:
         # while keeping the final live frame at full resolution for exact pixel coordinate grounding.
         compacted: list[ScreenFrame] = []
         for fr in picked[:-1]:
-            c = cls._downscale_frame(fr, 640, jpeg_quality=50)
+            c = fr.downscale_cached(640, jpeg_quality=50)
             compacted.append(
                 ScreenFrame(
                     jpeg_bytes=c.jpeg_bytes,
@@ -849,6 +1142,8 @@ class SkyDiveRuntime:
 
     def _schedule_background_prefill(self) -> None:
         """After model output finishes & window rolled over, warm-prefill the new compacted prefix in background."""
+        if self._is_gemini_http_mode():
+            return
         if not self.cfg.context.prefill_on_rollover or not self.memory.needs_prefill:
             return
         if not hasattr(self.llm, "prefill_cache"):
@@ -975,23 +1270,55 @@ class SkyDiveRuntime:
         burst_action_results: list[ActionResult] = []
         any_gui_executed_in_task = False
         any_overlay_executed_in_task = False
+        last_gui_post_frame_fresh = True
+        stale_gui_ts = 0.0
         active_plan = ""
         recalled_history = ""
         pending_fast_frame: ScreenFrame | None = None
         pending_fast_summary = ""
         post_action_stale_note = ""
-        recent_signatures: list[str] = []
+        recent_entries: list[tuple[str, ScreenFrame | None]] = []
         consecutive_waits = 0
         from_reflect = False
         post_think_frames: list[ScreenFrame] = []
         final_status = "max_steps"
         acted_any = (not proactive_watch) and (not early_partial)
+        use_gemini_fast = self._use_gemini_fast_profile()
+        fast_output = _GEMINI_FAST_OUTPUT if use_gemini_fast else _FAST_OUTPUT
+        reflect_sys_override = (
+            build_gemini_reflect_system_prompt(
+                self._resolved_target(),
+                coord_space=self.cfg.agent.coord_space,
+            )
+            if use_gemini_fast
+            else None
+        )
 
-        def _detect_cycle(sigs: list[str]) -> int:
-            """Return cycle length (1, 2, or 3) if recent actions are repeating/oscillating, else 0."""
+        def _detect_cycle(entries: list[tuple[str, ScreenFrame | None]]) -> int:
+            """Return cycle length (1, 2, or 3) if recent actions are stuck repeating/oscillating, else 0."""
+            sigs = [sig for sig, _ in entries]
+            if len(sigs) >= 6 and len(set(sigs[-6:])) == 1:
+                return 1
+            for k in (2, 3):
+                if len(sigs) >= 3 * k and sigs[-k:] == sigs[-2 * k : -k] == sigs[-3 * k : -2 * k]:
+                    return k
             for k in (1, 2, 3):
                 if len(sigs) >= 2 * k and sigs[-k:] == sigs[-2 * k : -k]:
-                    return k
+                    any_visual_progress = False
+                    for i in range(k):
+                        prev_fr = entries[-2 * k + i][1]
+                        curr_fr = entries[-k + i][1]
+                        if (
+                            prev_fr is not None
+                            and curr_fr is not None
+                            and prev_fr.thumb_gray_64x36() is not None
+                            and curr_fr.thumb_gray_64x36() is not None
+                        ):
+                            if masked_frame_diff(prev_fr, curr_fr) >= 0.015:
+                                any_visual_progress = True
+                                break
+                    if not any_visual_progress:
+                        return k
             return 0
 
         try:
@@ -1075,7 +1402,7 @@ class SkyDiveRuntime:
                         f"{frame_info}\n"
                         f"{_res_note(attach_frame)}"
                         f"Step: {step}/{self.cfg.agent.max_steps_per_task}\n"
-                        + _FAST_OUTPUT
+                        + fast_output
                     )
                 elif step == 1:
                     attach_frame = initial_frame
@@ -1085,7 +1412,7 @@ class SkyDiveRuntime:
                         f"New user request ({source}): {goal}\n"
                         f"{_res_note(attach_frame)}"
                         f"Step: {step}/{self.cfg.agent.max_steps_per_task}\n"
-                        + _FAST_OUTPUT
+                        + fast_output
                     )
                 elif not from_reflect:
                     # Fast closed-loop continuation: feed the freshly captured post-action screenshot
@@ -1118,21 +1445,30 @@ class SkyDiveRuntime:
                         stream_notes = "Live stream updates:\n- " + "\n- ".join(self._live_stream_notes) + "\n"
                         self._live_stream_notes.clear()
                     self._live_speech_event.clear()
-                    plan_line = f"Active plan from planner: {active_plan}\n" if active_plan else ""
                     res_frame = attach_extra_frames[-1] if attach_extra_frames else attach_frame
-                    fast_user_text = (
-                        f"[MODE: FAST_ACTION]\n"
-                        f"Timestamp: {format_ts()}\n"
-                        f"Goal: {goal}\n"
-                        f"{_res_note(res_frame)}"
-                        f"Step: {step}/{self.cfg.agent.max_steps_per_task} (fast {burst_steps}/{self.cfg.agent.fast_burst_max_steps})\n"
-                        f"Previous action: {pending_fast_summary}\n"
-                        f"{motion_note}"
-                        f"{post_action_stale_note}{stream_notes}"
-                        f"{plan_line}"
-                        "Inspect the latest screenshot and stream updates. If complete, emit `done \"brief summary\"`. "
-                        + _FAST_OUTPUT
-                    )
+                    if use_gemini_fast:
+                        plan_line = f"Plan: {active_plan}\n" if active_plan else ""
+                        res_part = _res_note(res_frame) if self.cfg.agent.coord_space == "pixel" else ""
+                        fast_user_text = (
+                            f"[FAST] s{step}\n"
+                            f"Prev: {pending_fast_summary}\n"
+                            f"{res_part}{motion_note}{post_action_stale_note}{stream_notes}{plan_line}"
+                        ).rstrip()
+                    else:
+                        plan_line = f"Active plan from planner: {active_plan}\n" if active_plan else ""
+                        fast_user_text = (
+                            f"[MODE: FAST_ACTION]\n"
+                            f"Timestamp: {format_ts()}\n"
+                            f"Goal: {goal}\n"
+                            f"{_res_note(res_frame)}"
+                            f"Step: {step}/{self.cfg.agent.max_steps_per_task} (fast {burst_steps}/{self.cfg.agent.fast_burst_max_steps})\n"
+                            f"Previous action: {pending_fast_summary}\n"
+                            f"{motion_note}"
+                            f"{post_action_stale_note}{stream_notes}"
+                            f"{plan_line}"
+                            "Inspect the latest screenshot and stream updates. If complete, emit `done \"brief summary\"`. "
+                            + _FAST_OUTPUT
+                        )
                     pending_fast_summary = ""
                 else:
                     # Previous reflect turn already appended the pre-think screenshot & JSON plan.
@@ -1177,7 +1513,7 @@ class SkyDiveRuntime:
                         f"{post_action_stale_note}{stream_notes}"
                         f"Execute the planner's next_action_plan: {active_plan}"
                         f"{recall_block}"
-                        + _FAST_OUTPUT
+                        + fast_output
                     )
                     recalled_history = ""
 
@@ -1216,7 +1552,26 @@ class SkyDiveRuntime:
                 step_results: list[ActionResult] = []
                 cmd_queue: asyncio.Queue[ActionCommand | None] = asyncio.Queue()
 
+                batching_active = (
+                    not early_partial
+                    and not proactive_watch
+                    and self.cfg.agent.gemini_batch_max_gui_actions >= 2
+                )
+                batch_limit = min(2, int(self.cfg.agent.gemini_batch_max_gui_actions))
+                batch_gui_count = 0
+                gui_count_in_turn = 0
+                batch_barrier_hit = False
+                batch_aborted = False
+                line1_res: ActionResult | None = None
+                line1_finished_ts: float = 0.0
+                last_exec_finished_ts: float = 0.0
+                aborted_guard_frame: ScreenFrame | None = None
+                pre_turn_frame: ScreenFrame | None = self._latest_frame
+                pull_wait_frame: ScreenFrame | None = None
+
                 async def executor_worker() -> None:
+                    nonlocal batch_gui_count, gui_count_in_turn, batch_barrier_hit, batch_aborted
+                    nonlocal line1_res, line1_finished_ts, last_exec_finished_ts, aborted_guard_frame, pull_wait_frame
                     while True:
                         cmd = await cmd_queue.get()
                         if cmd is None:
@@ -1238,15 +1593,165 @@ class SkyDiveRuntime:
                             )
                             step_results.append(res)
                             continue
+                        if (
+                            cmd.verb.lower() == "done"
+                            and gui_count_in_turn >= 1
+                            and (batching_active or self._is_gemini_http_mode())
+                        ):
+                            step_results.append(
+                                ActionResult(
+                                    command=cmd,
+                                    ok=True,
+                                    error="deferred_unverified_done",
+                                    elapsed_ms=0.0,
+                                    simulated=True,
+                                )
+                            )
+                            continue
+                        if batching_active:
+                            if _is_mutating_gui_cmd(cmd):
+                                if batch_barrier_hit or batch_gui_count >= batch_limit:
+                                    step_results.append(
+                                        ActionResult(
+                                            command=cmd,
+                                            ok=True,
+                                            error="deferred_batch_barrier",
+                                            elapsed_ms=0.0,
+                                            simulated=True,
+                                        )
+                                    )
+                                    continue
+                                if batch_aborted:
+                                    step_results.append(
+                                        ActionResult(
+                                            command=cmd,
+                                            ok=True,
+                                            error="aborted_visual_change",
+                                            elapsed_ms=0.0,
+                                            simulated=True,
+                                        )
+                                    )
+                                    continue
+                                if batch_gui_count == 1:
+                                    abort = False
+                                    abort_reason = "aborted_visual_change"
+                                    guard_frame: ScreenFrame | None = None
+                                    if (
+                                        line1_res is None
+                                        or not line1_res.ok
+                                        or self._cancel_event.is_set()
+                                        or self._live_speech_event.is_set()
+                                    ):
+                                        abort = True
+                                    elif not self.cfg.agent.dry_run:
+                                        if self.cfg.agent.batch_inter_action_ms > 0:
+                                            await asyncio.sleep(self.cfg.agent.batch_inter_action_ms / 1000.0)
+                                        if self._cancel_event.is_set() or self._live_speech_event.is_set():
+                                            abort = True
+                                        else:
+                                            guard_frame = await self._pull_fresh_candidate(
+                                                fresh_after=line1_finished_ts,
+                                                timeout_ms=120,
+                                            )
+                                            if self._cancel_event.is_set() or self._live_speech_event.is_set():
+                                                abort = True
+                                            elif guard_frame is None:
+                                                abort = True
+                                                abort_reason = "aborted_guard_stale"
+                                            else:
+                                                global_diff = masked_frame_diff(pre_turn_frame, guard_frame)
+                                                if global_diff >= self.cfg.agent.batch_abort_global_diff:
+                                                    abort = True
+                                                elif cmd.verb.lower() in _POINTER_VERBS:
+                                                    norm_xy = _pointer_norm_xy(
+                                                        cmd,
+                                                        pre_turn_frame or guard_frame,
+                                                        self.cfg.agent.coord_space,
+                                                    )
+                                                    if norm_xy is not None:
+                                                        roi_diff = masked_frame_diff(
+                                                            pre_turn_frame,
+                                                            guard_frame,
+                                                            roi_norm=(norm_xy[0], norm_xy[1], 0.05, 0.06),
+                                                        )
+                                                        if roi_diff >= self.cfg.agent.batch_abort_roi_diff:
+                                                            abort = True
+                                    if abort:
+                                        aborted_guard_frame = guard_frame
+                                        batch_aborted = True
+                                        step_results.append(
+                                            ActionResult(
+                                                command=cmd,
+                                                ok=True,
+                                                error=abort_reason,
+                                                elapsed_ms=0.0,
+                                                simulated=True,
+                                            )
+                                        )
+                                        continue
                         await self._emit("action.emit", step=step, raw=cmd.raw, verb=cmd.verb, args=cmd.args)
                         if cmd.verb == "wait":
                             # Event-driven interruptible wait:
                             # - Wakes immediately (<1ms) when live speech arrives.
+                            # - In pull mode (no live push frames), polls every 100ms up to min(wait_ms, 2000)
+                            #   and exits early once screen changes and stabilizes for 2 polls.
                             # - For visual animations, collects a compact multi-frame motion burst rather than aborting on 1 frame.
                             t_w0 = time.perf_counter()
+                            wait_start_ts = time.time()
                             wait_ms = max(50, min(int(cmd.args.get("ms", 500)), 2500))
+                            has_pull_source = (
+                                self._fresh_frame_provider is not None
+                                or self._frame_provider is not None
+                                or self.cfg.agent.auto_capture_screen
+                            )
+                            use_pull_wait = (
+                                not self.cfg.agent.dry_run
+                                and not self._live_stream_frames
+                                and not self._live_stream_notes
+                                and has_pull_source
+                            )
                             if not self._live_speech_event.is_set() and not self._cancel_event.is_set():
-                                if not self._live_stream_frames and not self._live_stream_notes:
+                                if use_pull_wait:
+                                    base_frame = self._latest_frame
+                                    prev_w = base_frame
+                                    latest_w: ScreenFrame | None = None
+                                    deadline_w = t_w0 + (min(wait_ms, 2000) / 1000.0)
+                                    change_thr_w = float(self.cfg.agent.adaptive_settle_change_threshold)
+                                    stable_thr_w = float(self.cfg.agent.adaptive_settle_stable_threshold)
+                                    change_seen_w = False
+                                    stable_polls = 0
+                                    while not self._live_speech_event.is_set() and not self._cancel_event.is_set():
+                                        rem_w = deadline_w - time.perf_counter()
+                                        if rem_w <= 0:
+                                            break
+                                        await asyncio.sleep(min(0.100, rem_w))
+                                        if self._live_speech_event.is_set() or self._cancel_event.is_set():
+                                            break
+                                        cand_w = await self._pull_fresh_candidate(
+                                            fresh_after=prev_w.ts if prev_w is not None else wait_start_ts,
+                                            timeout_ms=80,
+                                        )
+                                        if self._live_speech_event.is_set() or self._cancel_event.is_set():
+                                            break
+                                        if cand_w is None:
+                                            continue
+                                        if base_frame is None:
+                                            base_frame = cand_w
+                                        elif not change_seen_w and masked_frame_diff(base_frame, cand_w) >= change_thr_w:
+                                            change_seen_w = True
+                                            stable_polls = 0
+                                        elif change_seen_w:
+                                            if prev_w is not None and masked_frame_diff(prev_w, cand_w) < stable_thr_w:
+                                                stable_polls += 1
+                                            else:
+                                                stable_polls = 0
+                                        prev_w = cand_w
+                                        latest_w = cand_w
+                                        if change_seen_w and stable_polls >= 2:
+                                            break
+                                    if latest_w is not None:
+                                        pull_wait_frame = latest_w
+                                elif not self._live_stream_frames and not self._live_stream_notes:
                                     self._live_stream_event.clear()
                                     try:
                                         await asyncio.wait_for(self._live_stream_event.wait(), timeout=wait_ms / 1000.0)
@@ -1272,6 +1777,18 @@ class SkyDiveRuntime:
                             )
                         else:
                             res = await self.executor.execute(cmd, self._latest_frame)
+                        if _is_mutating_gui_cmd(cmd):
+                            gui_count_in_turn += 1
+                            if not res.simulated:
+                                last_exec_finished_ts = time.time()
+                        if batching_active:
+                            if _is_batch_barrier_cmd(cmd):
+                                batch_barrier_hit = True
+                            if _is_mutating_gui_cmd(cmd):
+                                batch_gui_count += 1
+                                if batch_gui_count == 1:
+                                    line1_res = res
+                                    line1_finished_ts = last_exec_finished_ts or time.time()
                         step_results.append(res)
                         await self._emit("action.result", step=step, **res.to_dict())
                         if cmd.verb == "say" and str(cmd.args.get("text", "")).strip():
@@ -1294,6 +1811,7 @@ class SkyDiveRuntime:
                                 cmd_queue.put_nowait(cmd)
                     cmd_queue.put_nowait(None)
                     await worker
+                    action_finished_ts = time.time()
                 except BaseException:
                     worker.cancel()
                     await asyncio.gather(worker, return_exceptions=True)
@@ -1370,9 +1888,13 @@ class SkyDiveRuntime:
                     })
                     break
 
+                leaked_json = (not step_results) and gemini_http.is_leaked_reflection_json(raw_action_text)
                 if ephemeral_probe:
                     _commit_ephemeral_user()
-                self.memory.append_assistant(raw_action_text, tag=f"fast_reply_step_{step}")
+                if leaked_json:
+                    self.memory.append_assistant("# leaked_json_dropped\nnoop", tag=f"fast_leaked_json_step_{step}")
+                else:
+                    self.memory.append_assistant(raw_action_text, tag=f"fast_reply_step_{step}")
 
                 if proactive_watch and step == 1 and has_real_action:
                     acted_any = True
@@ -1390,19 +1912,57 @@ class SkyDiveRuntime:
                 fast_escalated = any(r.command.verb == "escalate" for r in step_results)
                 if had_gui_action:
                     any_gui_executed_in_task = True
-                if had_gui_action and not is_pure_wait and self.cfg.agent.post_action_settle_ms > 0 and not self.cfg.agent.dry_run:
-                    await asyncio.sleep(self.cfg.agent.post_action_settle_ms / 1000.0)
 
                 post_frame: ScreenFrame | None = None
                 post_frame_fresh = True
-                if had_gui_action and not (is_pure_wait and self._live_stream_frames):
-                    if is_pure_wait:
-                        post_frame = self._capture_if_enabled(f"after_step_{step}")
-                    else:
-                        post_frame, post_frame_fresh = await self._capture_post_action_frame(
-                            f"after_step_{step}",
-                            fresh_after=time.time(),
-                        )
+                use_adaptive = (
+                    self._use_adaptive_settle()
+                    and self.cfg.agent.post_action_settle_ms > 0
+                    and not self.cfg.agent.dry_run
+                    and had_gui_action
+                    and not is_pure_wait
+                )
+                if use_adaptive:
+                    adaptive_fresh_after = (
+                        (last_exec_finished_ts or action_finished_ts)
+                        if aborted_guard_frame is not None
+                        else action_finished_ts
+                    )
+                    post_frame, post_frame_fresh = await self._capture_post_action_frame_adaptive(
+                        f"after_step_{step}",
+                        fresh_after=adaptive_fresh_after,
+                        pre_turn_frame=pre_turn_frame,
+                        step_results=step_results,
+                        cached_first_fresh=aborted_guard_frame,
+                    )
+                else:
+                    if had_gui_action and not is_pure_wait and self.cfg.agent.post_action_settle_ms > 0 and not self.cfg.agent.dry_run:
+                        await asyncio.sleep(self.cfg.agent.post_action_settle_ms / 1000.0)
+                    if had_gui_action and not (is_pure_wait and self._live_stream_frames):
+                        if is_pure_wait:
+                            if pull_wait_frame is not None:
+                                post_frame = self._store_captured_frame(pull_wait_frame, f"after_step_{step}")
+                                post_frame_fresh = True
+                            else:
+                                post_frame = self._capture_if_enabled(f"after_step_{step}")
+                        elif aborted_guard_frame is not None:
+                            post_frame = self._store_captured_frame(aborted_guard_frame, f"after_step_{step}")
+                            post_frame_fresh = True
+                        else:
+                            post_frame, post_frame_fresh = await self._capture_post_action_frame(
+                                f"after_step_{step}",
+                                fresh_after=action_finished_ts,
+                            )
+                unannotated_post_frame = post_frame
+                if had_gui_action and not is_pure_wait:
+                    last_gui_post_frame_fresh = post_frame_fresh
+                    if not post_frame_fresh:
+                        stale_gui_ts = last_exec_finished_ts or action_finished_ts
+                elif is_pure_wait and (
+                    pull_wait_frame is not None
+                    or (post_frame is not None and post_frame_fresh and post_frame.ts > stale_gui_ts)
+                ):
+                    last_gui_post_frame_fresh = True
                 if had_gui_action and not is_pure_wait and not post_frame_fresh:
                     post_action_stale_note = (
                         "IMPORTANT: the post-action screenshot above could NOT be confirmed as fresh "
@@ -1411,14 +1971,26 @@ class SkyDiveRuntime:
                     )
                 marker_pt: tuple[int, int] | None = None
                 if post_frame is not None and had_gui_action and not is_pure_wait:
-                    post_frame, marker_pt = self._annotate_pointer_marker(
-                        post_frame,
-                        step_results,
-                        coord_space=self.cfg.agent.coord_space,
+                    skip_marker = (
+                        use_gemini_fast
+                        and pre_turn_frame is not None
+                        and all(r.ok for r in step_results if not r.simulated)
+                        and masked_frame_diff(pre_turn_frame, post_frame) >= 0.025
                     )
+                    if not skip_marker:
+                        post_frame, marker_pt = self._annotate_pointer_marker(
+                            post_frame,
+                            step_results,
+                            coord_space=self.cfg.agent.coord_space,
+                            include_failed=use_gemini_fast,
+                        )
                 burst_action_results.extend(step_results)
 
-                step_signature = "|".join(r.command.raw.strip().lower() for r in step_results)
+                step_signature = "|".join(
+                    r.command.raw.strip().lower()
+                    for r in step_results
+                    if r.error not in ("deferred_batch_barrier", "aborted_visual_change", "aborted_guard_stale", "deferred_unverified_done")
+                )
                 if is_pure_wait:
                     # Consecutive `wait` steps are normal when observing live motion; allow extended fast observation
                     # while frames are actively changing so slow reflection never interrupts mid-animation.
@@ -1432,13 +2004,16 @@ class SkyDiveRuntime:
                 else:
                     consecutive_waits = 0
                     if had_gui_action and step_signature:
-                        recent_signatures.append(step_signature)
-                        if len(recent_signatures) > 8:
-                            recent_signatures = recent_signatures[-8:]
-                    cycle_len = _detect_cycle(recent_signatures) if had_gui_action else 0
+                        recent_entries.append((step_signature, unannotated_post_frame))
+                        if len(recent_entries) > 12:
+                            recent_entries = recent_entries[-12:]
+                    cycle_len = _detect_cycle(recent_entries) if had_gui_action else 0
                     repeated_same_action = cycle_len > 0
 
-                fast_emitted_done = any(r.command.verb == "done" for r in step_results)
+                fast_emitted_done = any(
+                    r.command.verb == "done" and r.error != "deferred_unverified_done"
+                    for r in step_results
+                )
                 fast_stopped = (
                     (not step_results)
                     or fast_emitted_done
@@ -1453,7 +2028,9 @@ class SkyDiveRuntime:
                     # Keep running in the ultra-fast no-CoT closed loop until Fast finishes, loops, or hits burst cap!
                     pending_fast_frame = post_frame
                     summary = "; ".join(
-                        f"{r.command.raw} -> {'OK' if r.ok else f'ERR({r.error})'}" for r in step_results
+                        f"{r.command.raw} -> "
+                        f"{f'SKIPPED({r.error})' if (r.simulated and r.error) else ('OK' if r.ok else f'ERR({r.error})')}"
+                        for r in step_results
                     )
                     if marker_pt is not None:
                         summary += f" (red crosshair marks exact landing point {marker_pt[0]}, {marker_pt[1]})"
@@ -1497,6 +2074,22 @@ class SkyDiveRuntime:
                 ):
                     needs_reflect = False
 
+                if (
+                    self._is_gemini_http_mode()
+                    and self.cfg.agent.gemini_reflect_policy == "on_anomaly"
+                    and self.cfg.agent.reflect_mode.lower() != "always"
+                    and fast_emitted_done
+                    and has_real_action
+                    and last_gui_post_frame_fresh
+                    and not had_error
+                    and not repeated_same_action
+                    and not fast_escalated
+                    and not hit_burst_cap
+                    and not empty_stop
+                    and not leaked_json
+                ):
+                    needs_reflect = False
+
                 # Proactive screen-watch pure commentary/alert (`say` without GUI clicks/errors/escalate):
                 # `say "..."` already streamed immediately to the user (0ms added alert latency).
                 # Design 2: when the user has prior active requests in this session, run low-think System 2
@@ -1520,6 +2113,7 @@ class SkyDiveRuntime:
                             current_watches=list(self._active_watch_items),
                             memory=self.memory,
                             step=step,
+                            system_prompt_override=build_gemini_cleanup_system_prompt() if use_gemini_fast else None,
                         )
                         self._active_watch_items = (
                             list(cleanup.remaining_active_watches) if cleanup.should_keep_watching else []
@@ -1552,9 +2146,14 @@ class SkyDiveRuntime:
                 #     Records changed live frames in background while thinking
                 #     so real-time dynamic apps/games have ZERO visual blind spots.
                 # ============================================================
-                if cycle_len > 0:
+                if leaked_json:
                     loop_note = (
-                        f"Fast executor entered a {cycle_len}-step repeating loop ({' -> '.join(recent_signatures[-cycle_len:])}). "
+                        "Fast executor emitted reflection JSON instead of plain-text command lines; the raw JSON was quarantined. "
+                        "Set task_completed=false, should_continue=true, and instruct the fast executor to emit plain executable commands only."
+                    )
+                elif cycle_len > 0:
+                    loop_note = (
+                        f"Fast executor entered a {cycle_len}-step repeating loop ({' -> '.join(s for s, _ in recent_entries[-cycle_len:])}). "
                         "Abandon this failing sequence and choose a completely different strategy toward the main goal."
                     )
                 elif consecutive_waits >= 6:
@@ -1628,11 +2227,13 @@ class SkyDiveRuntime:
                         history_bounds=self.history.time_bounds(),
                         session_index=self.history.session_index(),
                         coord_space=self.cfg.agent.coord_space,
+                        system_prompt_override=reflect_sys_override,
                     )
                     burst_action_results = []
                     burst_steps = 0
-                    recent_signatures.clear()
+                    recent_entries.clear()
                     consecutive_waits = 0
+                    last_gui_post_frame_fresh = True
                     from_reflect = True
                     if report.evicted_before_call:
                         st = self.memory.stats()
@@ -1688,6 +2289,7 @@ class SkyDiveRuntime:
                                 recalled=recalled,
                                 history_path=str(self.history.history_path),
                                 recall_index=tool_rounds,
+                                system_prompt_override=reflect_sys_override,
                             )
                         else:
                             assert bash_cmd is not None
@@ -1720,6 +2322,7 @@ class SkyDiveRuntime:
                                 memory=self.memory,
                                 bash_result=bash_res,
                                 tool_index=tool_rounds,
+                                system_prompt_override=reflect_sys_override,
                             )
                         if report.evicted_before_call:
                             st = self.memory.stats()
@@ -1810,6 +2413,7 @@ class SkyDiveRuntime:
                 if (
                     is_public_wan
                     and not getattr(self.llm, "_dedup_enabled", False)
+                    and not getattr(self.llm, "manages_wire_images", False)
                     and not early_partial
                     and not proactive_watch
                     and self.memory.stats()["attached_images"] > 6
@@ -1871,3 +2475,5 @@ class SkyDiveRuntime:
             await self.llm.release_remote_session()  # type: ignore[attr-defined]
         if self._owns_asr and hasattr(self.asr, "aclose"):
             await self.asr.aclose()  # type: ignore[attr-defined]
+        if hasattr(self.history, "close"):
+            self.history.close()

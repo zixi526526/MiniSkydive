@@ -396,9 +396,10 @@ class SharedKVCacheMemory32K:
         self._needs_prefill = True
         return True
 
-    def messages(self) -> list[dict[str, Any]]:
+    def messages(self, *, system_prompt_override: str | None = None) -> list[dict[str, Any]]:
         """Return the exact OpenAI/vLLM multimodal message list (100% prefix-cache aligned)."""
-        out: list[dict[str, Any]] = [{"role": "system", "content": self.system_prompt}]
+        prompt = self.system_prompt if system_prompt_override is None else system_prompt_override
+        out: list[dict[str, Any]] = [{"role": "system", "content": prompt}]
         for turn in self._turns:
             out.append(self._format_message(turn.role, turn.text, turn.all_frames()))
         return out
@@ -407,6 +408,7 @@ class SharedKVCacheMemory32K:
         self,
         text: str,
         *,
+        system_prompt_override: str | None = None,
         frame: ScreenFrame | None = None,
         extra_frames: list[ScreenFrame] | None = None,
         ts: float | None = None,
@@ -417,7 +419,7 @@ class SharedKVCacheMemory32K:
         that `noop` polls never bloat the context window, never evict earlier instructions, and
         keep the committed KV-cache prefix 100% intact for subsequent calls.
         """
-        out = self.messages()
+        out = self.messages(system_prompt_override=system_prompt_override)
         if self._turns and self._turns[-1].role == "user":
             out.append({"role": "assistant", "content": "(interrupted before reply)"})
         stamp = format_ts(ts)

@@ -30,7 +30,12 @@ from starlette.websockets import WebSocket, WebSocketDisconnect
 from ..actions.android_executor import list_android_devices
 from ..actions.executor import check_platform_permissions, normalize_device_target
 from ..agent.runtime import SkyDiveRuntime
-from ..config import AppConfig, sanitize_ascii_field
+from ..config import (
+    AppConfig,
+    apply_gemini_http_robust_preset,
+    restore_gemini_http_preset,
+    sanitize_ascii_field,
+)
 from ..context.history_store import HistoryStore
 from ..llm.gemini_http import (
     DEFAULT_HTTP_MODEL,
@@ -216,8 +221,16 @@ def create_app(cfg: AppConfig | None = None, *, runtime: SkyDiveRuntime | None =
                     "dialect": rt.cfg.llm.dialect,
                     "base_url": clean_base_url,
                     "model": rt.cfg.llm.model,
+                    "fast_model": rt.cfg.llm.fast_model,
+                    "transport": rt.cfg.llm.gemini_http_transport,
                     "has_api_key": has_llm_key,
                     "realtime_provider": resolve_realtime_provider(rt.cfg.llm),
+                },
+                "agent": {
+                    "coord_space": rt.cfg.agent.coord_space,
+                    "gemini_fast_profile": rt.cfg.agent.gemini_fast_profile,
+                    "gemini_batch_max_gui_actions": int(rt.cfg.agent.gemini_batch_max_gui_actions),
+                    "adaptive_settle_enabled": rt.cfg.agent.adaptive_settle_enabled,
                 },
                 "asr": {
                     "mode": rt.cfg.asr.mode,
@@ -268,9 +281,11 @@ def create_app(cfg: AppConfig | None = None, *, runtime: SkyDiveRuntime | None =
         if "api_key" not in asr_in and isinstance(asr_in.get("token"), str):
             asr_in["api_key"] = asr_in["token"]
 
+        agent_in = dict(body.get("agent")) if isinstance(body.get("agent"), dict) else {}
+        preset_in = str(body.get("preset") or "").strip().lower()
         vcur_in = body.get("virtual_cursor")
-        if vcur_in is None and isinstance(body.get("agent"), dict):
-            vcur_in = body["agent"].get("virtual_cursor")
+        if vcur_in is None:
+            vcur_in = agent_in.get("virtual_cursor")
 
         cap_in = dict(body.get("capture")) if isinstance(body.get("capture"), dict) else {}
         if "max_edge" not in cap_in and body.get("watch_max_edge") is not None:
@@ -282,6 +297,9 @@ def create_app(cfg: AppConfig | None = None, *, runtime: SkyDiveRuntime | None =
         for r in all_rts:
             previous_origin = gemini_http_origin(r.cfg.llm)
             previous_dialect = (r.cfg.llm.dialect or "").strip().lower()
+            was_gemini_http = is_gemini_http(r.cfg.llm)
+            explicit_llm_keys: set[str] = set()
+            explicit_agent_keys: set[str] = set()
             if isinstance(vcur_in, bool):
                 r.cfg.agent.virtual_cursor = vcur_in
             if cap_in.get("max_edge") is not None:
@@ -308,6 +326,35 @@ def create_app(cfg: AppConfig | None = None, *, runtime: SkyDiveRuntime | None =
                     "-live" in cur_m_low or "_live" in cur_m_low or cur_m_low.endswith("live")
                 ):
                     r.cfg.llm.model = DEFAULT_HTTP_MODEL
+            if isinstance(llm_in.get("fast_model"), str):
+                r.cfg.llm.fast_model = _clean_ascii_field(llm_in["fast_model"])
+                explicit_llm_keys.add("fast_model")
+            if isinstance(llm_in.get("gemini_http_transport"), str):
+                tr_val = llm_in["gemini_http_transport"].strip().lower()
+                if tr_val in ("openai_compat", "native", "auto"):
+                    r.cfg.llm.gemini_http_transport = tr_val
+                    explicit_llm_keys.add("gemini_http_transport")
+            if isinstance(agent_in.get("coord_space"), str):
+                cs_val = agent_in["coord_space"].strip().lower()
+                if cs_val in ("pixel", "normalized"):
+                    r.cfg.agent.coord_space = cs_val
+                    explicit_agent_keys.add("coord_space")
+            if isinstance(agent_in.get("gemini_fast_profile"), str):
+                fp_val = agent_in["gemini_fast_profile"].strip().lower()
+                if fp_val in ("off", "auto", "on"):
+                    r.cfg.agent.gemini_fast_profile = fp_val
+                    explicit_agent_keys.add("gemini_fast_profile")
+            if agent_in.get("gemini_batch_max_gui_actions") is not None:
+                try:
+                    r.cfg.agent.gemini_batch_max_gui_actions = max(1, min(2, int(agent_in["gemini_batch_max_gui_actions"])))
+                    explicit_agent_keys.add("gemini_batch_max_gui_actions")
+                except (TypeError, ValueError):
+                    pass
+            if isinstance(agent_in.get("adaptive_settle_enabled"), str):
+                as_val = agent_in["adaptive_settle_enabled"].strip().lower()
+                if as_val in ("off", "auto", "on"):
+                    r.cfg.agent.adaptive_settle_enabled = as_val
+                    explicit_agent_keys.add("adaptive_settle_enabled")
             incoming_url = llm_in.get("base_url")
             if isinstance(incoming_url, str):
                 cleaned_url = _clean_ascii_field(incoming_url)
@@ -326,6 +373,44 @@ def create_app(cfg: AppConfig | None = None, *, runtime: SkyDiveRuntime | None =
             if is_gemini_http(r.cfg.llm) and "?" in r.cfg.llm.base_url:
                 stripped_u, _ = strip_url_query_key(r.cfg.llm.base_url)
                 r.cfg.llm.base_url = stripped_u.rstrip("/")
+            r.cfg._explicit_llm_keys.update(explicit_llm_keys)
+            r.cfg._explicit_agent_keys.update(explicit_agent_keys)
+            now_gemini_http = is_gemini_http(r.cfg.llm)
+            preset_changed = False
+            if (not was_gemini_http and now_gemini_http) or (now_gemini_http and preset_in == "gemini_http"):
+                snap = apply_gemini_http_robust_preset(
+                    r.cfg,
+                    explicit_llm_keys=r.cfg._explicit_llm_keys,
+                    explicit_agent_keys=r.cfg._explicit_agent_keys,
+                )
+                for k, v in snap.items():
+                    r.cfg._gemini_preset_snapshot.setdefault(k, v)
+                preset_changed = True
+            elif was_gemini_http and not now_gemini_http:
+                if r.cfg._gemini_preset_snapshot:
+                    restore_gemini_http_preset(
+                        r.cfg,
+                        r.cfg._gemini_preset_snapshot,
+                        explicit_llm_keys=explicit_llm_keys,
+                        explicit_agent_keys=explicit_agent_keys,
+                    )
+                    r.cfg._gemini_preset_snapshot.clear()
+                    preset_changed = True
+            if preset_changed or url_or_dialect_changed or explicit_agent_keys:
+                if hasattr(r.llm, "coord_space"):
+                    r.llm.coord_space = r.cfg.agent.coord_space  # type: ignore[attr-defined]
+                if hasattr(r.executor, "coord_space"):
+                    r.executor.coord_space = r.cfg.agent.coord_space  # type: ignore[attr-defined]
+                local_macos = getattr(r.executor, "_local_macos", None)
+                if local_macos is not None and hasattr(local_macos, "coord_space"):
+                    local_macos.coord_space = r.cfg.agent.coord_space
+                alt_executors = getattr(r.executor, "_alt_executors", None)
+                if isinstance(alt_executors, dict):
+                    for alt_ex in alt_executors.values():
+                        if hasattr(alt_ex, "coord_space"):
+                            alt_ex.coord_space = r.cfg.agent.coord_space
+                if hasattr(r, "sync_target_prompt"):
+                    r.sync_target_prompt()
             if url_or_dialect_changed and hasattr(r.llm, "_dedup_checked"):
                 r.llm._dedup_checked = False  # type: ignore[attr-defined]
                 r.llm._dedup_enabled = False  # type: ignore[attr-defined]

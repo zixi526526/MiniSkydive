@@ -20,9 +20,13 @@ action_max_tokens = 768
 reflect_max_tokens = 6144
 reflect_reasoning_effort = "low"
 # Optional Gemini HTTP / Native REST tuning (only used when dialect = "gemini" / "gemini_native"):
+# Selecting Gemini HTTP automatically enables robust defaults (native REST, stateless_compact,
+# 640px WebP, 900ms Pre-TTFT hedging, normalized 0..1000 coords, compact fast profile, safe
+# 2-action batching, adaptive settle) without changing any non-Gemini dialect. Any field set
+# explicitly below or via SKYDIVE_* env vars overrides the preset.
 # gemini_fast_reasoning_effort = ""      # "" = auto ("minimal" for Helium/Flash, "low" for other Gemini models)
 # gemini_http_max_inline_images = 3      # cap inline screenshots per Gemini HTTP request (0 = keep all)
-# gemini_http_transport = "openai_compat" # "openai_compat" | "native" | "auto"
+# gemini_http_transport = "native"       # "native" | "openai_compat" | "auto"
 # fast_model = ""                        # optional System-1 fast model (e.g. "gemini-3.6-flash")
 
 [context]
@@ -67,7 +71,7 @@ language = ""
 max_steps_per_task = 36
 fast_burst_max_steps = 12
 reflect_mode = "always"  # "always" (verify EVERY real user task with slow model) | "smart"
-coord_space = "pixel"
+# coord_space = "pixel"  # default "pixel" (auto "normalized" for Gemini HTTP; uncomment to force)
 dry_run = false
 post_action_settle_ms = 180
 post_action_fresh_timeout_ms = 400
