@@ -5,9 +5,10 @@ import os
 import re
 import sys
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 _UNICODE_DASH_RE = re.compile(r"[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]")
 _NON_VISIBLE_ASCII_RE = re.compile(r"[^\x21-\x7e]+")
@@ -70,20 +71,50 @@ class LLMConfig:
     reflect_max_tokens: int = 6144
     reflect_reasoning_effort: str = "low"
     reflect_effort_int: int | None = 25
+    gemini_fast_reasoning_effort: str = ""  # Empty = auto ("minimal" for Helium/Flash, "low" for other Gemini HTTP models).
+    gemini_http_max_inline_images: int = 3  # Keep only the latest N screenshots per Gemini HTTP request (0 = keep all).
+    fast_model: str = ""
+    gemini_http_transport: str = "openai_compat"  # "openai_compat" | "native" | "auto"
+    gemini_wire_cache_strategy: str = "sliding_window"  # "sliding_window" | "block_evict" | "stateless_compact"
+    gemini_image_evict_high: int = 8
+    gemini_image_evict_keep: int = 2
+    gemini_thinking_budget: int | None = None
+    gemini_fast_media_resolution: str = "MEDIA_RESOLUTION_MEDIUM"
+    gemini_reflect_media_resolution: str = "MEDIA_RESOLUTION_HIGH"
+    gemini_hedge_enabled: bool = True
+    gemini_fast_hedge_delay_ms: int = 0  # 0 = adaptive
+    gemini_reflect_hedge_delay_ms: int = 0  # 0 = adaptive
+    gemini_wire_image_format: str = "jpeg"  # "jpeg" | "webp"
+    gemini_wire_image_quality: int = 60
+    gemini_wire_max_edge: int = 0  # 0 = preserve capture size (downscale applies only in normalized coord_space)
 
-    def api_key(self) -> str | None:
+    def api_key(self, *, endpoint: str | None = None) -> str | None:
         if self.api_key_cleared:
             return None
         if self.api_key_value:
             cleaned = sanitize_api_token(self.api_key_value)
             if cleaned:
                 return cleaned
+        # Select provider-specific defaults only after resolving the actual destination.
+        url = urlparse(endpoint if endpoint is not None else self.base_url)
+        fallback: str | None = "OPENAI_API_KEY"
+        if url.hostname == "generativelanguage.googleapis.com":
+            official = url.netloc.lower().removesuffix(":443") == "generativelanguage.googleapis.com"
+            fallback = "GEMINI_API_KEY" if official and url.scheme in ("https", "wss") else None
+        elif self.dialect.strip().lower() in (
+            "gemini",
+            "gemini_http",
+            "gemini-http",
+            "gemini_native",
+            "gemini-native",
+        ):
+            fallback = None
         for env_name in (
             self.api_key_env,
             "SKYDIVE_LLM_API_KEY",
             "SKYDIVE_API_TOKEN",
             "SKYDIVE_DS_LLM_API_KEY",
-            "OPENAI_API_KEY",
+            fallback,
         ):
             if env_name and (val := os.environ.get(env_name)):
                 if cleaned := sanitize_api_token(val):
@@ -225,6 +256,50 @@ def _load_local_env(env_path: Path) -> None:
         pass
 
 
+def _apply_llm_performance_env(cfg: AppConfig) -> None:
+    choices = {
+        "gemini_http_transport": ("openai_compat", "native", "auto"),
+        "gemini_wire_cache_strategy": ("stateless_compact", "block_evict", "sliding_window"),
+        "gemini_wire_image_format": ("jpeg", "webp"),
+    }
+    for spec in fields(cfg.llm):
+        name = spec.name
+        if not (name.startswith("gemini_") or name == "fast_model"):
+            continue
+        if name in ("gemini_http_max_inline_images", "gemini_fast_reasoning_effort"):
+            continue
+        key = name.upper()
+        raw = os.getenv("SKYDIVE_" + key)
+        if raw is None and name != "fast_model" and not key.startswith("GEMINI_"):
+            raw = os.getenv("SKYDIVE_GEMINI_" + key)
+        if raw is None or not raw.strip():
+            continue
+        value = raw.strip()
+        try:
+            if name in choices:
+                if value.lower() in choices[name]:
+                    setattr(cfg.llm, name, value.lower())
+            elif name == "fast_model":
+                cfg.llm.fast_model = sanitize_ascii_field(value)
+            elif name.endswith("_media_resolution"):
+                setattr(cfg.llm, name, value.upper())
+            elif isinstance(spec.default, bool):
+                flag = value.lower()
+                if flag in ("1", "true", "yes", "on", "0", "false", "no", "off"):
+                    setattr(cfg.llm, name, flag in ("1", "true", "yes", "on"))
+            else:
+                number = int(value)
+                if name == "gemini_thinking_budget":
+                    number = max(-1, number)
+                elif name == "gemini_wire_image_quality":
+                    number = min(100, max(1, number))
+                else:
+                    number = max(0, number)
+                setattr(cfg.llm, name, number)
+        except ValueError:
+            continue
+
+
 def load_config(path: str | Path | None = None) -> AppConfig:
     cfg = AppConfig()
     if path is not None:
@@ -250,12 +325,20 @@ def load_config(path: str | Path | None = None) -> AppConfig:
             if cwd is None or not os.access(cwd, os.W_OK):
                 cfg.context.runs_dir = str((_default_user_data_dir() / runs_p).resolve())
 
+    _apply_llm_performance_env(cfg)
     if v := os.environ.get("SKYDIVE_DS_HOST"):
         cfg.server.host = v
     if v := os.environ.get("SKYDIVE_DS_PORT"):
         cfg.server.port = int(v)
     if v := os.environ.get("SKYDIVE_DS_DIALECT"):
         cfg.llm.dialect = v
+    if v := os.environ.get("SKYDIVE_GEMINI_FAST_REASONING_EFFORT"):
+        cfg.llm.gemini_fast_reasoning_effort = v.strip()
+    if (v := os.environ.get("SKYDIVE_GEMINI_HTTP_MAX_INLINE_IMAGES")) is not None:
+        try:
+            cfg.llm.gemini_http_max_inline_images = max(0, int(v.strip()))
+        except ValueError:
+            pass
     if v := (os.environ.get("SKYDIVE_API_BASE_URL") or os.environ.get("SKYDIVE_DS_LLM_BASE_URL") or os.environ.get("OPENAI_BASE_URL")):
         cfg.llm.base_url = v.rstrip("/")
     if v := (os.environ.get("SKYDIVE_MODEL") or os.environ.get("SKYDIVE_DS_LLM_MODEL")):
@@ -264,7 +347,6 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         os.environ.get("SKYDIVE_LLM_API_KEY")
         or os.environ.get("SKYDIVE_API_TOKEN")
         or os.environ.get("SKYDIVE_DS_LLM_API_KEY")
-        or os.environ.get("OPENAI_API_KEY")
     ):
         cfg.llm.api_key_value = v
     if v := (os.environ.get("SKYDIVE_FALLBACK_API_BASE_URL") or os.environ.get("SKYDIVE_FALLBACK_LLM_BASE_URL")):

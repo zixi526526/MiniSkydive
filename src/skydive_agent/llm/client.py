@@ -1,25 +1,19 @@
-"""Unified OpenAI-compatible Vision LLM client supporting fast chat & low-thinking modes.
-
-Supports two execution modes against the SAME deployed model & shared KV-cache prefix:
-1. `stream_fast_action(messages)`:
-   - Disables CoT/thinking (`enable_thinking=False`) for sub-second token streaming.
-   - Streams content deltas immediately so actions execute line-by-line without waiting for full generation.
-2. `reflect_low_thinking(messages)`:
-   - Enables thinking at `low` effort (`enable_thinking=True`, `reasoning_effort="low"`).
-   - Requests JSON output (`response_format={"type": "json_object"}`) to decide whether to continue and plan the next step.
-"""
+"""Dual-mode vision client for OpenAI-compatible and native Gemini HTTP APIs."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import importlib.util
 import json
 import os
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, AsyncIterator, Protocol
 
 import httpx
 
+from . import gemini_http
 from ..config import LLMConfig, sanitize_api_token, sanitize_ascii_field
 
 
@@ -62,27 +56,67 @@ class UnifiedDualModeLLM:
         *,
         http_client: httpx.AsyncClient | None = None,
         session_id: str | None = None,
+        coord_space: str = "pixel",
     ):
+        # gemini_native imports LLMCallResult from this module.
+        from . import gemini_native
+
         self.cfg = cfg
+        self.coord_space = coord_space
         self.session_id: str = session_id or f"s_{uuid.uuid4().hex[:16]}"
         _ensure_loopback_no_proxy()
         self._owns_client = http_client is None
-        self._client = http_client or httpx.AsyncClient(
-            timeout=httpx.Timeout(cfg.timeout_s, connect=10.0),
-        )
+        self._client = http_client or self._new_http_client()
+        self._hedge_client: httpx.AsyncClient | None = None
+        self._pool_owner = self
+        self._native_state: dict[str, Any] = {}
+        self._native_transport = gemini_native.GeminiNativeTransport(shared_state=self._native_state)
+        self.last_hedged = False
+        self.last_hedge_won = False
+        self.last_finish_reason: str | None = None
         self.last_usage: dict[str, Any] = {}
         self.last_ttft_ms: float | None = None
         self._dedup_checked: bool = False
         self._dedup_enabled: bool = False
         self._uploaded_img_keys: set[str] = set()
         self._fallback_active: bool = False
+        self._gemini_no_minimal_models: set[str] = set()
+
+    def _new_http_client(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            timeout=httpx.Timeout(self.cfg.timeout_s, connect=10.0),
+            limits=httpx.Limits(max_connections=16, max_keepalive_connections=8, keepalive_expiry=60.0),
+            http2=importlib.util.find_spec("h2") is not None,
+        )
+
+    def _ensure_hedge_client(self) -> httpx.AsyncClient | None:
+        if not self.cfg.gemini_hedge_enabled:
+            return None
+        if self._pool_owner is not self:
+            return self._pool_owner._ensure_hedge_client()
+        if not self._owns_client:
+            return self._client
+        if self._hedge_client is None:
+            self._hedge_client = self._new_http_client()
+        return self._hedge_client
 
     def for_session(self, session_id: str) -> "UnifiedDualModeLLM":
         """Create a lightweight session-isolated client sharing the underlying HTTP pool."""
-        child = UnifiedDualModeLLM(self.cfg, http_client=self._client, session_id=session_id)
+        from . import gemini_native
+
+        child = UnifiedDualModeLLM(
+            self.cfg, http_client=self._client, session_id=session_id, coord_space=self.coord_space
+        )
+        child._pool_owner = self._pool_owner
+        for name in ("disallowed_minimal", "disallowed_budget", "disallowed_media_res"):
+            child._native_state[name] = self._native_state[name]
+        child._native_transport = gemini_native.GeminiNativeTransport(
+            latency_window=self._native_transport.latency_window, shared_state=child._native_state
+        )
         child._dedup_checked = self._dedup_checked
         child._dedup_enabled = self._dedup_enabled
         child._fallback_active = self._fallback_active
+        child._gemini_no_minimal_models = self._gemini_no_minimal_models
         return child
 
     def _can_fallback(self) -> bool:
@@ -93,7 +127,7 @@ class UnifiedDualModeLLM:
         if not self._can_fallback():
             return False
         fb_url = self.cfg.fallback_base_url.strip().rstrip("/")
-        if not fb_url.endswith("/v1"):
+        if not fb_url.endswith(("/v1", "/openai")) and "/v1beta/" not in fb_url.lower():
             fb_url = f"{fb_url}/v1"
         self.cfg.base_url = fb_url
         if self.cfg.fallback_model:
@@ -119,6 +153,9 @@ class UnifiedDualModeLLM:
         if self._dedup_checked:
             return self._dedup_enabled
         self._dedup_checked = True
+        if self._is_gemini_http():
+            self._dedup_enabled = False
+            return False
         try:
             resp = await self._client.get(f"{self._base_root()}/_dedup_health", timeout=1.5)
             if resp.status_code == 200 and resp.json().get("image_dedup") is True:
@@ -161,7 +198,7 @@ class UnifiedDualModeLLM:
 
     def _is_opencode_endpoint(self) -> bool:
         u = (self.cfg.base_url or "").strip().lower()
-        key = sanitize_api_token(self.cfg.api_key())
+        key = sanitize_api_token(self.cfg.api_key(endpoint=self._endpoint()))
         return ("opencode.ai" in u) or key.startswith("oc_sk_")
 
     def _headers(self) -> dict[str, str]:
@@ -170,20 +207,91 @@ class UnifiedDualModeLLM:
             "Content-Type": "application/json",
             "X-SkyDive-Session-Id": safe_sid,
         }
-        if key := sanitize_api_token(self.cfg.api_key()):
+        if key := sanitize_api_token(self.cfg.api_key(endpoint=self._endpoint())):
             headers["Authorization"] = f"Bearer {key}"
         if self._is_opencode_endpoint():
             headers["x-opencode-session"] = safe_sid if safe_sid.startswith("ses_") else f"ses_{safe_sid}"
         return headers
 
     def _endpoint(self) -> str:
-        base = sanitize_ascii_field(self.cfg.base_url).rstrip("/")
-        return f"{base}/chat/completions"
+        raw_base = sanitize_ascii_field(self.cfg.base_url)
+        if self._is_gemini_http():
+            raw_base, _ = gemini_http.strip_url_query_key(raw_base)
+        base = raw_base.rstrip("/")
+        if not base and self._is_gemini_http():
+            base = gemini_http.DEFAULT_HTTP_URL
+        head, sep, query = base.partition("?")
+        endpoint = f"{head.rstrip('/')}/chat/completions"
+        return f"{endpoint}?{query}" if sep and query else endpoint
+
+    def _is_gemini_http(self) -> bool:
+        return gemini_http.is_gemini_http(self.cfg)
+
+    def _is_gemini_native(self) -> bool:
+        if not self._is_gemini_http():
+            return False
+        if gemini_http.is_gemini_native_dialect(self.cfg.dialect):
+            return True
+        mode = (getattr(self.cfg, "gemini_http_transport", "openai_compat") or "openai_compat").strip().lower()
+        return mode == "native" or (mode == "auto" and (
+            gemini_http.is_official_gemini_http_url(self.cfg.base_url) or not sanitize_ascii_field(self.cfg.base_url)
+        ))
+
+    @property
+    def manages_wire_images(self) -> bool:
+        strategy = (getattr(self.cfg, "gemini_wire_cache_strategy", "") or "").strip().lower()
+        return self._is_gemini_native() and strategy in ("stateless_compact", "block_evict")
+
+    def _native_options(self) -> dict[str, Any]:
+        from . import gemini_native
+
+        base = gemini_native.resolve_native_base_url(self.cfg.base_url)
+        return {
+            "client": self._client,
+            "hedge_client": self._ensure_hedge_client(),
+            "endpoint_base": base,
+            "api_key": self.cfg.api_key(endpoint=base),
+            "coord_space": self.coord_space,
+            "session_id": self.session_id,
+        }
+
+    def _sync_native_stats(self) -> None:
+        transport = self._native_transport
+        self.last_ttft_ms = transport.last_ttft_ms
+        self.last_usage = transport.last_usage
+        self.last_hedged = transport.last_hedged
+        self.last_hedge_won = transport.last_hedge_won
+        self.last_finish_reason = transport.last_finish_reason
+
+    async def prewarm(self) -> float:
+        if not self._is_gemini_http():
+            return 0.0
+        from . import gemini_native
+
+        base = gemini_native.resolve_native_base_url(self.cfg.base_url)
+        hedge = self._ensure_hedge_client()
+        if hedge is None or hedge is self._client:
+            return await self._native_transport.prewarm(self._client, base)
+        results = await asyncio.gather(
+            self._native_transport.prewarm(self._client, base),
+            self._native_transport.prewarm(hedge, base),
+            return_exceptions=True,
+        )
+        return max((ms for ms in results if isinstance(ms, (int, float))), default=0.0)
 
     def _supports_template_kwargs(self) -> bool:
         d = (self.cfg.dialect or "").strip().lower()
         u = (self.cfg.base_url or "").strip().lower()
-        if d in ("openai", "gemini", "openai_realtime", "gemini_live"):
+        if d in (
+            "openai",
+            "gemini",
+            "gemini_http",
+            "gemini-http",
+            "gemini_native",
+            "gemini-native",
+            "openai_realtime",
+            "gemini_live",
+        ):
             return False
         if "api.openai.com" in u or "generativelanguage.googleapis.com" in u or self._is_opencode_endpoint():
             return False
@@ -198,7 +306,14 @@ class UnifiedDualModeLLM:
             "max_tokens": self.cfg.action_max_tokens,
             "temperature": 0.1,
         }
-        if self._supports_template_kwargs():
+        if self._is_gemini_http():
+            effort = gemini_http.resolve_fast_effort(self.cfg, disallowed_minimal=self._gemini_no_minimal_models)
+            payload["model"] = gemini_http.resolve_fast_model(self.cfg)
+            payload["max_tokens"] = gemini_http.fast_max_tokens(self.cfg.action_max_tokens, effort)
+            payload["reasoning_effort"] = effort
+            # Gemini thinking models warn against low temperatures (e.g. 0.1), which can trigger repetition loops.
+            payload.pop("temperature", None)
+        elif self._supports_template_kwargs():
             template_kwargs: dict[str, Any] = {"enable_thinking": False}
             if self.cfg.dialect.lower() == "deepseek":
                 template_kwargs["thinking_mode"] = "chat"
@@ -214,7 +329,13 @@ class UnifiedDualModeLLM:
             "max_tokens": self.cfg.reflect_max_tokens,
             "response_format": {"type": "json_object"},
         }
-        if self._supports_template_kwargs():
+        if self._is_gemini_http():
+            effort = gemini_http.resolve_reflect_effort(self.cfg, disallowed_minimal=self._gemini_no_minimal_models)
+            payload["model"] = gemini_http.resolve_model(self.cfg.model)
+            payload["max_tokens"] = gemini_http.reflect_max_tokens(self.cfg.reflect_max_tokens)
+            payload["reasoning_effort"] = effort
+            payload.pop("temperature", None)
+        elif self._supports_template_kwargs():
             template_kwargs: dict[str, Any] = {
                 "enable_thinking": True,
                 "reasoning_effort": self.cfg.reflect_reasoning_effort,
@@ -230,11 +351,30 @@ class UnifiedDualModeLLM:
         await self._ensure_dedup_probe()
         self.last_usage = {}
         self.last_ttft_ms = None
+        if self._is_gemini_http():
+            messages = gemini_http.strip_reflect_json_for_fast(messages)
+        if self._is_gemini_native():
+            gen = self._native_transport.stream_fast_action(
+                messages, cfg=self.cfg, model=gemini_http.resolve_fast_model(self.cfg), **self._native_options()
+            )
+            try:
+                async for chunk in gen:
+                    self._sync_native_stats()
+                    yield chunk
+            finally:
+                await gen.aclose()
+                self._sync_native_stats()
+            return
         t0 = time.perf_counter()
 
         force_keys: set[str] | None = None
         for attempt in range(3):
-            wire_msgs, newly_sent = self._compress_images(messages, force_upload_keys=force_keys)
+            src_msgs = (
+                gemini_http.prune_wire_images(messages, self.cfg.gemini_http_max_inline_images)
+                if self._is_gemini_http()
+                else messages
+            )
+            wire_msgs, newly_sent = self._compress_images(src_msgs, force_upload_keys=force_keys)
             payload = self.build_fast_action_payload(wire_msgs)
             yielded_any = False
             try:
@@ -252,8 +392,16 @@ class UnifiedDualModeLLM:
                         force_keys = None
                         continue
                     if resp.status_code >= 400:
-                        body = (await resp.aread()).decode("utf-8", errors="replace")[:300]
-                        raise RuntimeError(f"Fast action LLM HTTP {resp.status_code}: {body}")
+                        raw_err_text = (await resp.aread()).decode("utf-8", errors="replace")
+                        if (
+                            attempt < 2
+                            and self._is_gemini_http()
+                            and payload.get("reasoning_effort") == "minimal"
+                            and gemini_http.is_minimal_unsupported_error(resp.status_code, raw_err_text[:1000])
+                        ):
+                            self._gemini_no_minimal_models.add(payload["model"].lower())
+                            continue
+                        raise RuntimeError(f"Fast action LLM HTTP {resp.status_code}: {raw_err_text[:300]}")
                     self._uploaded_img_keys.update(newly_sent)
                     async for line in resp.aiter_lines():
                         if not line or not line.startswith("data:"):
@@ -287,13 +435,46 @@ class UnifiedDualModeLLM:
                     continue
                 raise
 
-    async def reflect_low_thinking(self, messages: list[dict[str, Any]]) -> LLMCallResult:
+    @staticmethod
+    def _rescue_messages(messages: list[dict[str, Any]], reasoning: str) -> list[dict[str, Any]]:
+        rescue_instruction = (
+            f"[Completed reasoning excerpt]\n{reasoning[-2000:]}\n\n"
+            "Output ONLY the final valid JSON object with exact keys: "
+            "task_completed, should_continue, next_action_plan."
+        )
+        return gemini_http.merge_rescue_instruction(messages, rescue_instruction)
+
+    async def reflect_low_thinking(
+        self, messages: list[dict[str, Any]], *, response_schema: Any = None
+    ) -> LLMCallResult:
+        if self._is_gemini_native():
+            options = self._native_options()
+            options.update(model=gemini_http.resolve_model(self.cfg.model), response_schema=response_schema)
+            try:
+                result = await self._native_transport.reflect_low_thinking(messages, cfg=self.cfg, **options)
+                if result.content.strip():
+                    return result
+                rescue = await self._native_transport.reflect_low_thinking(
+                    self._rescue_messages(messages, result.reasoning_content),
+                    cfg=replace(self.cfg, reflect_reasoning_effort="minimal"),
+                    **options,
+                )
+                rescue.elapsed_ms += result.elapsed_ms
+                rescue.reasoning_content = result.reasoning_content or rescue.reasoning_content
+                return rescue
+            finally:
+                self._sync_native_stats()
         await self._ensure_dedup_probe()
         t0 = time.perf_counter()
         force_keys: set[str] | None = None
         resp: httpx.Response | None = None
         for attempt in range(3):
-            wire_msgs, newly_sent = self._compress_images(messages, force_upload_keys=force_keys)
+            src_msgs = (
+                gemini_http.prune_wire_images(messages, self.cfg.gemini_http_max_inline_images)
+                if self._is_gemini_http()
+                else messages
+            )
+            wire_msgs, newly_sent = self._compress_images(src_msgs, force_upload_keys=force_keys)
             payload = self.build_low_reflect_payload(wire_msgs)
             try:
                 resp = await self._client.post(self._endpoint(), headers=self._headers(), json=payload)
@@ -313,6 +494,14 @@ class UnifiedDualModeLLM:
             if resp.status_code in (502, 503, 504) and self._activate_fallback(f"HTTP {resp.status_code}"):
                 force_keys = None
                 continue
+            if (
+                attempt < 2
+                and self._is_gemini_http()
+                and payload.get("reasoning_effort") == "minimal"
+                and gemini_http.is_minimal_unsupported_error(resp.status_code, resp.text[:1000])
+            ):
+                self._gemini_no_minimal_models.add(gemini_http.resolve_model(self.cfg.model).lower())
+                continue
             if resp.status_code < 400:
                 self._uploaded_img_keys.update(newly_sent)
             break
@@ -329,24 +518,34 @@ class UnifiedDualModeLLM:
         reasoning = (msg.get("reasoning_content") or msg.get("reasoning") or "").strip() if isinstance(msg, dict) else ""
         if not content:
             # Reasoning hit reflect_max_tokens inside <think>; rescue strict JSON immediately with thinking disabled.
-            rescue_msgs = list(wire_msgs) + [
-                {
-                    "role": "user",
-                    "content": (
-                        f"[Completed reasoning excerpt]\n{reasoning[-2000:]}\n\n"
-                        "Output ONLY the final valid JSON object with exact keys: "
-                        "task_completed, should_continue, next_action_plan."
-                    ),
-                }
-            ]
+            rescue_msgs = self._rescue_messages(wire_msgs, reasoning)
             rescue_payload = self.build_fast_action_payload(rescue_msgs)
             rescue_payload["stream"] = False
             rescue_payload.pop("stream_options", None)
-            rescue_payload["max_tokens"] = 512
+            rescue_payload["max_tokens"] = (
+                gemini_http.rescue_max_tokens(str(rescue_payload.get("reasoning_effort") or ""))
+                if self._is_gemini_http()
+                else 512
+            )
             rescue_payload["response_format"] = {"type": "json_object"}
             r2 = await self._client.post(self._endpoint(), headers=self._headers(), json=rescue_payload)
+            if (
+                self._is_gemini_http()
+                and r2.status_code == 400
+                and rescue_payload.get("reasoning_effort") == "minimal"
+                and gemini_http.is_minimal_unsupported_error(r2.status_code, r2.text[:1000])
+            ):
+                self._gemini_no_minimal_models.add(rescue_payload["model"].lower())
+                rescue_payload["reasoning_effort"] = "low"
+                rescue_payload["max_tokens"] = gemini_http.rescue_max_tokens("low")
+                r2 = await self._client.post(self._endpoint(), headers=self._headers(), json=rescue_payload)
             if r2.status_code < 400:
-                c2 = r2.json().get("choices") or []
+                d2 = r2.json()
+                r2_usage = d2.get("usage") if isinstance(d2.get("usage"), dict) else {}
+                if r2_usage:
+                    usage = r2_usage
+                    self.last_usage = r2_usage
+                c2 = d2.get("choices") or []
                 m2 = c2[0].get("message") if c2 else {}
                 content = (m2.get("content") or "").strip() if isinstance(m2, dict) else ""
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -364,7 +563,8 @@ class UnifiedDualModeLLM:
         warms BOTH the fast (`chat`) and slow (`thinking/low`) prefix trees so the next fast AND
         slow calls both hit 100% of the rolled-over KV cache immediately.
         """
-        import asyncio
+        if self._is_gemini_http():
+            return 0.0
 
         await self._ensure_dedup_probe()
         req_msgs = list(messages)
@@ -395,6 +595,8 @@ class UnifiedDualModeLLM:
 
     async def detect_max_model_len(self) -> int | None:
         """Query OpenAI-compatible `/v1/models` to read deployed server `max_model_len` (best-effort)."""
+        if self._is_gemini_http():
+            return None
         try:
             url = f"{self.cfg.base_url.rstrip('/')}/models"
             resp = await self._client.get(url, headers=self._headers(), timeout=3.0)
@@ -431,4 +633,8 @@ class UnifiedDualModeLLM:
     async def aclose(self) -> None:
         await self.release_remote_session()
         if self._owns_client:
-            await self._client.aclose()
+            try:
+                await self._client.aclose()
+            finally:
+                if self._hedge_client is not None:
+                    await self._hedge_client.aclose()

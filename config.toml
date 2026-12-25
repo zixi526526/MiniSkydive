@@ -19,6 +19,11 @@ timeout_s = 60.0
 action_max_tokens = 768
 reflect_max_tokens = 6144
 reflect_reasoning_effort = "low"
+# Optional Gemini HTTP / Native REST tuning (only used when dialect = "gemini" / "gemini_native"):
+# gemini_fast_reasoning_effort = ""      # "" = auto ("minimal" for Helium/Flash, "low" for other Gemini models)
+# gemini_http_max_inline_images = 3      # cap inline screenshots per Gemini HTTP request (0 = keep all)
+# gemini_http_transport = "openai_compat" # "openai_compat" | "native" | "auto"
+# fast_model = ""                        # optional System-1 fast model (e.g. "gemini-3.6-flash")
 
 [context]
 max_tokens = 131072  # 128K window (auto-clamps to server max_model_len if smaller)
