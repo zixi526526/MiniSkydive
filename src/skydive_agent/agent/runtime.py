@@ -80,7 +80,10 @@ class SkyDiveRuntime:
         self._custom_executor = executor is not None
         self.executor: ActionExecutor = executor or self._build_default_executor()
         self.vad: StreamingVAD = make_vad(self.cfg.vad)
-        self.memory = SharedKVCacheMemory32K(build_system_prompt(self._resolved_target()), self.cfg.context)
+        self.memory = SharedKVCacheMemory32K(
+            build_system_prompt(self._resolved_target(), coord_space=self.cfg.agent.coord_space),
+            self.cfg.context,
+        )
         self.reflector = PostActionReflector(self.llm)
         self._frame_provider = frame_provider
         self._fresh_frame_provider = fresh_frame_provider
@@ -306,7 +309,9 @@ class SkyDiveRuntime:
 
     def sync_target_prompt(self) -> bool:
         """Keep Message 0 aligned with the active resolved device target."""
-        return self.memory.set_system_prompt(build_system_prompt(self._resolved_target()))
+        return self.memory.set_system_prompt(
+            build_system_prompt(self._resolved_target(), coord_space=self.cfg.agent.coord_space)
+        )
 
     def _build_default_executor(self) -> ActionExecutor:
         if self.cfg.agent.dry_run:
@@ -1622,6 +1627,7 @@ class SkyDiveRuntime:
                         frame_warning=post_action_stale_note,
                         history_bounds=self.history.time_bounds(),
                         session_index=self.history.session_index(),
+                        coord_space=self.cfg.agent.coord_space,
                     )
                     burst_action_results = []
                     burst_steps = 0
