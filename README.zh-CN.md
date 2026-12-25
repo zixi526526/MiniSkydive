@@ -127,13 +127,13 @@ https://github.com/user-attachments/assets/1f8a1316-9ca6-4552-9b19-08eb231611d2
 
 ## 开放模型配置（URL / Model / Token）
 
-全面兼容**任意 OpenAI 格式 HTTP 视觉大模型**、**OpenAI Realtime 双向 WebSocket 接口**与 **Google Gemini Live 原生实时音视频流接口**，并提供可开关的**虚拟 AI 鼠标光标（`↖ AI` 平滑滑行指示器）**：
+全面兼容**任意 OpenAI 格式 HTTP 视觉大模型**（含 **Google Gemini HTTP / 原生 REST**）、**OpenAI Realtime 双向 WebSocket 接口**与 **Google Gemini Live 原生实时音视频流接口**，并提供可开关的**虚拟 AI 鼠标光标（`↖ AI` 平滑滑行指示器）**：
 
 | 配置方式 | 使用方法 |
 | :--- | :--- |
-| **桌面端 App 界面（`macOS` / `Windows` / `Linux`）** | 点击悬浮栏右侧 **`⚙`**（或 macOS **Settings → API &amp; Model**）→ 选择 **HTTP VLM**、**OpenAI Realtime** 或 **Gemini Live**，按需开关 **Virtual AI Cursor**，填写 **URL**、**Model** 与 **API Token** → **Save &amp; Apply**（免重启实时热切） |
-| **本地 `.env.local`** | `cp .env.example .env.local` 并配置 `SKYDIVE_API_BASE_URL`、`SKYDIVE_MODEL`、`SKYDIVE_API_TOKEN`（已被 Git 忽略） |
-| **项目 [`config.toml`](config.toml)** | 直接编辑 `[llm]` 与 `[agent]` 中的 `dialect`（`deepseek` / `openai_realtime` / `gemini_live`）、`base_url`、`model`、`virtual_cursor` |
+| **桌面端 App 界面（`macOS` / `Windows` / `Linux`）** | 点击悬浮栏右侧 **`⚙`**（或 macOS **Settings → API &amp; Model**）→ 选择 **HTTP VLM**、**Gemini HTTP**（Windows / Linux 预设自动填充 `https://generativelanguage.googleapis.com/v1beta/openai` 与 `gemini-helium`）、**OpenAI Realtime** 或 **Gemini Live**，按需开关 **Virtual AI Cursor**，填写 **URL**、**Model** 与 **API Token** → **Save &amp; Apply**（免重启实时热切） |
+| **本地 `.env.local`** | `cp .env.example .env.local` 并配置 `SKYDIVE_API_BASE_URL`、`SKYDIVE_MODEL`、`SKYDIVE_API_TOKEN`（已被 Git 忽略；官方 Gemini HTTPS 同时支持 `GEMINI_API_KEY`） |
+| **项目 [`config.toml`](config.toml)** | 直接编辑 `[llm]` 与 `[agent]` 中的 `dialect`（`deepseek` / `gemini` / `gemini_native` / `openai_realtime` / `gemini_live`）、`base_url`、`model`、`virtual_cursor` |
 | **运行时 HTTP 接口** | 无需重启，通过 `GET` / `POST http://127.0.0.1:8790/v1/config` 动态热切换 |
 
 > **本地接口安全（v0.2.1 起）：** `127.0.0.1:8790` 上的本地服务会拒绝来自其他网页的跨站请求（跨站 `fetch` / WebSocket）和 DNS 重绑定域名，浏览器里打开的恶意网站无法修改模型地址或下发指令。原生客户端、`curl` 和内置 `/console` 页面不受影响。如需让可信网页调用接口，请在 `config.toml` 的 `[server] allowed_origins`（或环境变量 `SKYDIVE_ALLOWED_ORIGINS`）中加入其 origin。请保持 `[server] host = "127.0.0.1"`：该接口没有登录校验。

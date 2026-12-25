@@ -127,13 +127,13 @@ We evaluate **MiniSkydive** across three core capabilities required for live hum
 
 ## Open API Configuration (URL, Model &amp; Token)
 
-Bring **any OpenAI-compatible HTTP Vision LLM**, **OpenAI Realtime WebSocket API**, or **Google Gemini Live WebSocket API**, plus toggleable **Virtual AI Cursor** (`↖ AI` pointer glide indicator). Configure your **Protocol Mode**, **URL**, **Model**, and **API Token** in whichever way fits your workflow:
+Bring **any OpenAI-compatible HTTP Vision LLM** (including **Google Gemini HTTP / Native REST**), **OpenAI Realtime WebSocket API**, or **Google Gemini Live WebSocket API**, plus toggleable **Virtual AI Cursor** (`↖ AI` pointer glide indicator). Configure your **Protocol Mode**, **URL**, **Model**, and **API Token** in whichever way fits your workflow:
 
 | Method | How to Configure |
 | :--- | :--- |
-| **Desktop App UI (`macOS` / `Windows` / `Linux`)** | Click **`⚙`** on the Floating Bar (or **Settings → API &amp; Model** on macOS) → select **HTTP VLM**, **OpenAI Realtime**, or **Gemini Live**, toggle **Virtual AI Cursor**, enter **URL**, **Model**, and **API Token** → **Save &amp; Apply** (hot-switches live without restart) |
-| **Local `.env.local`** | `cp .env.example .env.local` and set `SKYDIVE_API_BASE_URL`, `SKYDIVE_MODEL`, `SKYDIVE_API_TOKEN` *(git-ignored)* |
-| **Project [`config.toml`](config.toml)** | Edit `dialect` (`deepseek` / `openai_realtime` / `gemini_live`), `base_url`, `model`, and `virtual_cursor` under `[llm]` and `[agent]` |
+| **Desktop App UI (`macOS` / `Windows` / `Linux`)** | Click **`⚙`** on the Floating Bar (or **Settings → API &amp; Model** on macOS) → select **HTTP VLM**, **Gemini HTTP** (Windows &amp; Linux presets auto-fill `https://generativelanguage.googleapis.com/v1beta/openai` &amp; `gemini-helium`), **OpenAI Realtime**, or **Gemini Live**, toggle **Virtual AI Cursor**, enter **URL**, **Model**, and **API Token** → **Save &amp; Apply** (hot-switches live without restart) |
+| **Local `.env.local`** | `cp .env.example .env.local` and set `SKYDIVE_API_BASE_URL`, `SKYDIVE_MODEL`, `SKYDIVE_API_TOKEN` *(git-ignored; official Gemini HTTPS also supports `GEMINI_API_KEY`)* |
+| **Project [`config.toml`](config.toml)** | Edit `dialect` (`deepseek` / `gemini` / `gemini_native` / `openai_realtime` / `gemini_live`), `base_url`, `model`, and `virtual_cursor` under `[llm]` and `[agent]` |
 | **Runtime HTTP API** | Live-switch without restarting via `GET` / `POST http://127.0.0.1:8790/v1/config` |
 
 > **Local API security (v0.2.1+):** the brain on `127.0.0.1:8790` refuses requests from other web pages (cross-site `fetch` / WebSocket) and DNS-rebinding hostnames, so a malicious site open in your browser cannot change the model URL or send instructions. Native clients, `curl`, and the built-in `/console` page work as before. To let a trusted web page use the API, add its origin to `[server] allowed_origins` in `config.toml` (or `SKYDIVE_ALLOWED_ORIGINS`). Keep `[server] host = "127.0.0.1"`: the API has no login.

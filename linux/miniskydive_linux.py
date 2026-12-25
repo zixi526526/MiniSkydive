@@ -106,7 +106,13 @@ def _save_linux_settings(data: dict[str, Any]) -> None:
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
         existing = _load_saved_linux_settings()
-        existing.update({k: v for k, v in data.items() if v is not None})
+        for k, v in data.items():
+            if v is None:
+                continue
+            if k == "token" and v == "":
+                existing.pop("token", None)
+            else:
+                existing[k] = v
         p.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception as exc:
         print(f"[LINUX-SETTINGS] Persist warning: {exc}", flush=True)
@@ -732,47 +738,101 @@ class MiniSkydiveLinuxClient:
 
         llm_sec = cfg_data.get("llm") or {}
         asr_sec = cfg_data.get("asr") or {}
-        dialect_var = tk.StringVar(value=str(llm_sec.get("dialect") or "deepseek"))
+        raw_dialect = str(llm_sec.get("dialect") or "deepseek").strip().lower()
+        init_dialect = "gemini" if raw_dialect in ("gemini", "gemini_http", "gemini-http", "gemini_native", "gemini-native") else (raw_dialect or "deepseek")
+        dialect_var = tk.StringVar(value=init_dialect)
         tk.Label(win, text="Protocol / API Mode", fg="#94A3B8", bg="#111622", font=("Sans", 9, "bold"), anchor="w").pack(fill="x", padx=sp(18), pady=(sp(10), sp(2)))
         dial_row = tk.Frame(win, bg="#111622")
         dial_row.pack(fill="x", padx=sp(18))
+        from skydive_agent.config import LLMConfig
+        from skydive_agent.llm.gemini_http import (
+            DEFAULT_HTTP_MODEL,
+            DEFAULT_HTTP_URL,
+            gemini_http_origin,
+            is_gemini_http_dialect,
+            strip_url_query_key,
+        )
+
+        _gemini_http_url = DEFAULT_HTTP_URL
+        _gemini_http_model = DEFAULT_HTTP_MODEL
         _known_default_urls = {
             "",
             "http://127.0.0.1:8000/v1",
+            _gemini_http_url,
             "wss://api.openai.com/v1/realtime",
             "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent",
         }
-        _known_default_models = {"", "your-vision-model", "gpt-4o-realtime-preview", "gemini-2.0-flash-live-001"}
+        _known_default_models = {"", "your-vision-model", _gemini_http_model, "gpt-4o-realtime-preview", "gemini-2.0-flash-live-001"}
         url_e: Any = None
         mod_e: Any = None
+        key_e: Any = None
+        initial_url = str(llm_sec.get("base_url") or cfg_data.get("url") or "http://127.0.0.1:8000/v1")
+        if is_gemini_http_dialect(init_dialect):
+            initial_url = strip_url_query_key(initial_url)[0].rstrip("/")
+        last_dialect = init_dialect
+        last_url = initial_url
+
+        def _origin_changed(d1: str, u1: str, d2: str, u2: str) -> bool:
+            o1 = gemini_http_origin(LLMConfig(dialect=d1, base_url=u1))
+            o2 = gemini_http_origin(LLMConfig(dialect=d2, base_url=u2))
+            if o1 is not None or o2 is not None:
+                return o1 != o2
+            return d1 != d2
 
         def _on_dialect_selected() -> None:
+            nonlocal last_dialect, last_url
             if url_e is None or mod_e is None:
                 return
             sel = dialect_var.get()
-            cur_u = url_e.get().strip()
+            cur_u = url_e.get().strip().rstrip("/")
             cur_m = mod_e.get().strip()
+            url_low = cur_u.lower()
+            is_ws = url_low.startswith(("ws://", "wss://"))
+            is_http = url_low.startswith(("http://", "https://"))
             if sel == "openai_realtime":
-                if cur_u in _known_default_urls:
+                if cur_u in _known_default_urls or is_http:
                     url_e.delete(0, "end")
                     url_e.insert(0, "wss://api.openai.com/v1/realtime")
                 if cur_m in _known_default_models:
                     mod_e.delete(0, "end")
                     mod_e.insert(0, "gpt-4o-realtime-preview")
             elif sel == "gemini_live":
-                if cur_u in _known_default_urls:
+                if cur_u in _known_default_urls or is_http:
                     url_e.delete(0, "end")
                     url_e.insert(0, "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")
                 if cur_m in _known_default_models:
                     mod_e.delete(0, "end")
                     mod_e.insert(0, "gemini-2.0-flash-live-001")
+            elif sel == "gemini":
+                if cur_u in _known_default_urls or is_ws:
+                    url_e.delete(0, "end")
+                    url_e.insert(0, _gemini_http_url)
+                if cur_m in _known_default_models or ("gemini" in cur_m.lower() and "live" in cur_m.lower()):
+                    mod_e.delete(0, "end")
+                    mod_e.insert(0, _gemini_http_model)
             else:
-                if cur_u in _known_default_urls:
+                if cur_u in _known_default_urls or is_ws:
                     url_e.delete(0, "end")
                     url_e.insert(0, "http://127.0.0.1:8000/v1")
+                if cur_m in _known_default_models:
+                    mod_e.delete(0, "end")
+                    mod_e.insert(0, "your-vision-model")
+            new_u = url_e.get().strip().rstrip("/")
+            if key_e is not None and _origin_changed(last_dialect, last_url, sel, new_u):
+                key_e.delete(0, "end")
+            last_dialect = sel
+            last_url = new_u
 
-        for lbl_d, val_d in (("HTTP VLM", "deepseek"), ("OpenAI Realtime", "openai_realtime"), ("Gemini Live", "gemini_live")):
-            tk.Radiobutton(dial_row, text=lbl_d, variable=dialect_var, value=val_d, command=_on_dialect_selected, bg="#111622", fg="#F8FAFC", selectcolor="#1E293B").pack(side="left", padx=(0, sp(10)))
+        dial_row1 = tk.Frame(dial_row, bg="#111622")
+        dial_row1.pack(fill="x")
+        dial_row2 = tk.Frame(dial_row, bg="#111622")
+        dial_row2.pack(fill="x", pady=(sp(2), 0))
+        for parent_row, items in (
+            (dial_row1, (("HTTP VLM", "deepseek"), ("Gemini HTTP", "gemini"))),
+            (dial_row2, (("OpenAI Realtime", "openai_realtime"), ("Gemini Live", "gemini_live"))),
+        ):
+            for lbl_d, val_d in items:
+                tk.Radiobutton(parent_row, text=lbl_d, variable=dialect_var, value=val_d, command=_on_dialect_selected, bg="#111622", fg="#F8FAFC", selectcolor="#1E293B").pack(side="left", padx=(0, sp(10)))
 
         url_e = add_field("API Base URL / Realtime WS URL", str(llm_sec.get("base_url") or cfg_data.get("url") or "http://127.0.0.1:8000/v1"))
         mod_e = add_field("Model ID (e.g. VLM, gpt-4o-realtime-preview, gemini-2.0-flash-live)", str(llm_sec.get("model") or cfg_data.get("model") or ""))
@@ -826,6 +886,8 @@ class MiniSkydiveLinuxClient:
 
         def save_all() -> None:
             clean_url = _clean_ascii_field(url_e.get())
+            if is_gemini_http_dialect(dialect_var.get()) and clean_url:
+                clean_url = strip_url_query_key(clean_url)[0].rstrip("/")
             clean_model = _clean_ascii_field(mod_e.get())
             clean_key = _clean_ascii_field(key_e.get())
             clean_asr_key = _clean_ascii_field(asr_key_e.get())
@@ -868,6 +930,8 @@ class MiniSkydiveLinuxClient:
             }
             if clean_key:
                 persist_rec["token"] = clean_key
+            elif _origin_changed(init_dialect, initial_url, dialect_var.get(), clean_url):
+                persist_rec["token"] = ""
             if clean_asr_key:
                 persist_rec["asr_api_key"] = clean_asr_key
             if "max_edge" in cap_payload:

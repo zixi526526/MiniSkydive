@@ -22,13 +22,44 @@ else:
     from ui_i18n import resolve_language, status_label_text, tr
 
 from skydive_agent.actions.windows_executor import is_windows_admin_or_high_integrity, relaunch_windows_as_admin
+from skydive_agent.config import LLMConfig
+from skydive_agent.llm.gemini_http import (
+    DEFAULT_HTTP_MODEL,
+    DEFAULT_HTTP_URL,
+    gemini_http_origin,
+    is_gemini_http_dialect,
+    normalize_http_dialect,
+    strip_url_query_key,
+)
 
 KEY_COLOR = "#010203"
 DIALECTS = {
     "deepseek": ("http://127.0.0.1:8000/v1", ""),
+    "gemini": (DEFAULT_HTTP_URL, DEFAULT_HTTP_MODEL),
     "openai_realtime": ("wss://api.openai.com/v1/realtime", "gpt-4o-realtime-preview"),
     "gemini_live": ("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent", "gemini-2.0-flash-live-001"),
 }
+_PRESET_URLS = {"", *(pair[0] for pair in DIALECTS.values())}
+_PRESET_MODELS = {"", "your-vision-model", *(pair[1] for pair in DIALECTS.values())}
+
+
+def _ui_dialect_value(raw: str | None) -> str:
+    norm = normalize_http_dialect(raw)
+    if is_gemini_http_dialect(norm):
+        return "gemini"
+    return norm or "deepseek"
+
+
+def _is_realtime_dialect(dialect: str | None) -> bool:
+    return (dialect or "").strip().lower() in ("openai_realtime", "openai-realtime", "realtime", "gemini_live", "gemini-live")
+
+
+def _switching_provider_origin(prev_dialect: str, prev_url: str, next_dialect: str, next_url: str) -> bool:
+    prev_origin = gemini_http_origin(LLMConfig(dialect=prev_dialect, base_url=prev_url))
+    next_origin = gemini_http_origin(LLMConfig(dialect=next_dialect, base_url=next_url))
+    if prev_origin is not None or next_origin is not None:
+        return prev_origin != next_origin
+    return prev_dialect != next_dialect
 
 
 def _photo(image: Image.Image, *, keyed: bool = False) -> Any:
@@ -1028,9 +1059,12 @@ class RichWindowsUIMixin:
             "capture_max_edge": self.max_edge, "capture_jpeg_quality": self.jpeg_quality,
             "device_target": "windows",
         }
-        f = self._form = {k: self.tk.StringVar(master=self.root, value=saved.get(k, v)
+        f = self._form = {k: self.tk.StringVar(master=self.root, value=(
+                          _ui_dialect_value(saved.get(k, v)) if k == "dialect"
+                          else (strip_url_query_key(str(saved.get(k, v)))[0] if k == "url" else saved.get(k, v)))
                           if k not in ("token", "asr_api_key") else "") for k, v in values.items()}
         initial = {k: var.get() for k, var in f.items()}
+        self._form_origin = (f["dialect"].get(), f["url"].get())
         self._has_secret = {k: bool(saved.get(k)) for k in ("token", "asr_api_key")}
         self._notice = ""
         self._reachable = self.out_queue is not None
@@ -1045,7 +1079,7 @@ class RichWindowsUIMixin:
                     device = json.loads(response.read())
                 llm, asr, capture = (cfg.get(key) or {} for key in ("llm", "asr", "capture"))
                 live = {
-                    "dialect": llm.get("dialect"), "url": llm.get("base_url", cfg.get("url")),
+                    "dialect": _ui_dialect_value(llm.get("dialect")), "url": strip_url_query_key(str(llm.get("base_url", cfg.get("url")) or ""))[0],
                     "model": llm.get("model", cfg.get("model")), "asr_mode": asr.get("mode"),
                     "asr_endpoint": asr.get("endpoint"), "asr_model": asr.get("model"),
                     "capture_max_edge": capture.get("max_edge"), "capture_jpeg_quality": capture.get("jpeg_quality"),
@@ -1065,6 +1099,7 @@ class RichWindowsUIMixin:
                 for key, value in live.items():
                     if value is not None:
                         f[key].set(value)
+                self._form_origin = (f["dialect"].get(), f["url"].get())
                 self._has_secret.update(token=bool(cfg.get("has_token") or llm.get("has_api_key")),
                                         asr_api_key=bool(cfg.get("asr_has_token") or asr.get("has_api_key")))
                 self._refresh_form()
@@ -1103,6 +1138,15 @@ class RichWindowsUIMixin:
         f = self._form
         record = {k: self._clean_ascii_fn(v.get()) for k, v in f.items()
                   if k not in ("token", "asr_api_key") or v.get().strip()}
+        if is_gemini_http_dialect(record.get("dialect")) and record.get("url"):
+            record["url"] = strip_url_query_key(record["url"])[0].rstrip("/")
+        prev_dialect, prev_url = getattr(self, "_form_origin", (record.get("dialect", ""), record.get("url", "")))
+        origin_switched = _switching_provider_origin(
+            prev_dialect, prev_url, record.get("dialect", ""), record.get("url", "")
+        )
+        if origin_switched and "token" not in record:
+            record["token"] = ""
+            self._has_secret["token"] = False
         if not quick:
             try:
                 edge = int(f["capture_max_edge"].get())
@@ -1118,11 +1162,12 @@ class RichWindowsUIMixin:
         else:
             for k in ("capture_max_edge", "capture_jpeg_quality", "device_target"):
                 record.pop(k, None)
-        payload = {k: record[k] for k in ("url", "model", "dialect", "token") if k in record}
+        payload = {k: record[k] for k in ("url", "model", "dialect", "token") if k in record and (k != "token" or record[k])}
         payload["asr"] = {k[4:]: v for k, v in record.items() if k.startswith("asr_") and (v or k == "asr_mode")}
         if not quick:
             payload["capture"] = {"max_edge": edge, "jpeg_quality": quality}
         self._save_settings_fn(record)
+        self._form_origin = (record.get("dialect", ""), record.get("url", ""))
         for k in self._has_secret:
             if record.get(k):
                 self._has_secret[k] = True
@@ -1204,7 +1249,12 @@ class RichWindowsUIMixin:
                               selectbackground=p["accent"], show="•" if secret else "")
         entry.place(x=sp(8), rely=.5, relwidth=1, width=-sp(16), anchor="w")
         if secret and self._has_secret[key]:
-            placeholder = self._t("ph_key_keep")
+            if key != "token" or not _switching_provider_origin(
+                *getattr(self, "_form_origin", (self._form["dialect"].get(), self._form["url"].get())),
+                self._form["dialect"].get(),
+                self._form["url"].get(),
+            ):
+                placeholder = self._t("ph_key_keep")
         hint = self._label(holder, placeholder, 12, color="muted", anchor="w", cursor="xterm")
         hint.configure(bg=p["field"])
         hint.bind("<Button-1>", lambda e: entry.focus_set())
@@ -1231,18 +1281,37 @@ class RichWindowsUIMixin:
         group = parent if quick else self._group(parent, "grp_llm")
 
         def select_protocol(value):
+            prev_dialect = f["dialect"].get()
+            prev_url = f["url"].get().strip()
             defaults = DIALECTS[value]
-            for i, name in enumerate(("url", "model")):
-                if f[name].get().strip() in {"", "your-vision-model", *(pair[i] for pair in DIALECTS.values())}:
-                    f[name].set(defaults[i])
+            cur_u = prev_url.rstrip("/")
+            url_lower = cur_u.lower()
+            incompatible_scheme = (
+                (_is_realtime_dialect(value) and url_lower.startswith(("http://", "https://")))
+                or (not _is_realtime_dialect(value) and url_lower.startswith(("ws://", "wss://")))
+            )
+            if cur_u in _PRESET_URLS or incompatible_scheme:
+                f["url"].set(defaults[0])
+            cur_m = f["model"].get().strip()
+            cur_m_low = cur_m.lower()
+            is_live_model = "gemini" in cur_m_low and ("-live" in cur_m_low or "_live" in cur_m_low or cur_m_low.endswith("live"))
+            if cur_m in _PRESET_MODELS or (value != "gemini_live" and is_live_model):
+                f["model"].set(defaults[1])
+            if _switching_provider_origin(prev_dialect, prev_url, value, f["url"].get()):
+                f["token"].set("")
             f["dialect"].set(value)
             self._notice = ""
             self._refresh_form()
 
         if not quick:
             row = self._row(group, "lbl_protocol")
-            self._segmented(row, [("deepseek", "HTTP VLM"), ("openai_realtime", "OpenAI Realtime"),
-                                  ("gemini_live", "Gemini Live")], f["dialect"].get(), select_protocol)
+            self._segmented(
+                row,
+                [("deepseek", "HTTP VLM"), ("gemini", "Gemini HTTP"), ("openai_realtime", "OpenAI Realtime"),
+                 ("gemini_live", "Gemini Live")],
+                f["dialect"].get(),
+                select_protocol,
+            )
 
         def field(parent, label, key, hint=""):
             row = self._row(parent, height=37)
@@ -1252,9 +1321,11 @@ class RichWindowsUIMixin:
             self._label(title, t(label), 12, color="secondary").pack(side="left")
             self._entry(row, key, placeholder=hint)
 
-        realtime = f["dialect"].get() != "deepseek"
+        cur_dialect = f["dialect"].get()
+        realtime = _is_realtime_dialect(cur_dialect)
         field(group, "lbl_ws" if realtime else "lbl_llm_url", "url", "wss://…" if realtime else "https://…")
-        field(group, "lbl_model", "model", t("ph_model"))
+        model_hint = DIALECTS[cur_dialect][1] if cur_dialect in ("gemini", "gemini_live") else t("ph_model")
+        field(group, "lbl_model", "model", model_hint)
         field(group, "lbl_llm_key", "token", t("lbl_key_placeholder"))
 
         def select_asr(value):
@@ -1306,7 +1377,7 @@ class RichWindowsUIMixin:
         self._tool_hover("settings", False)
         self._settings_tab = active_tab
         if self._settings_win is None:
-            self._settings_win = self._window(self._t("settings_title"), 680, 500)
+            self._settings_win = self._window(self._t("settings_title"), 740, 500)
             self._settings_win.protocol("WM_DELETE_WINDOW", self._close_settings)
         self._close_drawer()
         self._start_form()
