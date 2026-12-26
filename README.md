@@ -49,6 +49,8 @@ https://github.com/user-attachments/assets/1f8a1316-9ca6-4552-9b19-08eb231611d2
 
 ## Method
 
+Gemini HTTP in this fork (Chinese) · [Architecture and decisions](docs/ARD.md) · [Benchmarks](docs/BENCHMARK.md) · [Roadmap](docs/ROADMAP.md)
+
 <p align="center">
   <img src="assets/method.svg" alt="MiniSkydive Method Overview" width="100%" />
 </p>

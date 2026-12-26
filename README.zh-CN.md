@@ -49,6 +49,8 @@ https://github.com/user-attachments/assets/1f8a1316-9ca6-4552-9b19-08eb231611d2
 
 ## 方法架构
 
+本 Fork 的 [Gemini HTTP 架构与决策](docs/ARD.md) · [实机基准](docs/BENCHMARK.md) · [研发路线](docs/ROADMAP.md)
+
 <p align="center">
   <img src="assets/method.zh-CN.svg" alt="MiniSkydive 方法架构图" width="100%" />
 </p>
