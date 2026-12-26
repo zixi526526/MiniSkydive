@@ -23,5 +23,5 @@
 ## 费用边界与恢复
 
 - 两路并行从首题启动到末题评分历时 797 秒。按本轮 [C3 Spot](https://cloud.google.com/spot-vms/pricing) 的 c3-standard-8 每小时 0.128976 美元、[100 GiB 平衡盘](https://cloud.google.com/compute/disks-image-pricing) 每小时约 0.0137 美元和 [Spot 外部 IPv4](https://cloud.google.com/vpc/network-pricing) 每小时 0.0025 美元，正式计分期的主机、盘和地址合计约 0.032 美元。计入正式模型请求约 0.553 美元。额外准备、升配、诊断、归档和停机时间另计，最终以账单为准。
-- 测试后保留预装环境，停机状态下 100 GiB 平衡盘按当前标价约 10 美元/月。旧 Arena 的实例和 50 GB 盘已删除，保留本地实验和恢复快照，快照单独计费。
+- 测试后曾保留预装环境。2026-12-26 完成[原件归档与两份独立恢复验证](../README.md#私有原件与校验)后，已释放测试实例、100 GB 测试盘和旧 Arena 恢复快照。复测需重新创建环境。
 - 原始归档包含首尾截图、每局输入类型和坐标、请求元数据、只读 SQLite 判分证据、脱敏报告和已锁定的源码。可在归档副本中执行 `python3 -B summarize.py` 与 `python3 -B replay.py` 重新聚合，使用 `sha256sum --check --quiet SHA256SUMS` 验证文件。复测时从独立的干净工作目录开始，不覆写本次样本。
