@@ -2,7 +2,7 @@
 
 [英文 L4 第十轮](benchmarks/2026-12-26-en-l4/README.md)是 Arena 的历史 HTTP 对照。旧中文运行、Windows 记录和论文阶梯分单独列示。
 
-**当前优先验证纯 Helium HTTP 的静态桌面能力。** 采用 OSWorld-Verified 20 题作为第一轮诊断。暂不追求高动态游戏表现，暂停实时控制及 Live 混合开发。见 [ADR 006 · 桌面任务决策树](adr/006-static-desktop.md)。
+**测试已暂停。** 保留纯 Helium HTTP 的 OSWorld 20 题基线和 Arena 历史结果。117 题办公专项与 360 题全套均未启动。[证据索引](benchmarks/README.md) · [ADR 006](adr/006-static-desktop.md)
 
 | 想了解的问题 | 阅读入口 |
 | --- | --- |

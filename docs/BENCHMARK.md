@@ -2,6 +2,8 @@
 
 [架构与需求](ARD.md) · [模型选型](adr/002-single-vs-dual-model.md) · [下一轮计划](ROADMAP.md)
 
+**2026-12-26 测试已暂停。** [收尾记录与全部证据入口](benchmarks/README.md)
+
 ## 2026-12-26 · 当前静态桌面基线
 
 [OSWorld-Verified 20 题报告](benchmarks/2026-12-26-osworld-static20/README.md) · [固定样本与执行器](../scripts/osworld_static/README.md) · [逐题数据](benchmarks/2026-12-26-osworld-static20/summary.csv)
