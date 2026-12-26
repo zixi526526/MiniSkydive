@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+export PYTHONPATH="$HOME/src:$HOME/upstream:$HOME" PYTHONDONTWRITEBYTECODE=1 PYTHONWARNINGS=ignore OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+export NO_PROXY=localhost,127.0.0.1
+umask 077
+exec "$HOME/venv/bin/python" -B -u "$@"

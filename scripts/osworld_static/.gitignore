@@ -1,0 +1,12 @@
+/cache/
+/runs/
+/upstream/
+/src/
+/control/
+/venv/
+/Ubuntu.qcow2*
+/audit.json
+/verified.json
+/summary.csv
+/regrade.json
+/assets.jsonl

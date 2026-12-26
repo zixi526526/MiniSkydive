@@ -1,0 +1,102 @@
+[
+  {
+    "category": "chrome",
+    "id": "2ad9387a-65d8-4e33-ad5b-7580065a27ca",
+    "instruction": "Can you make a new folder for me on the bookmarks bar in my internet browser? Let's call it 'Favorites.'"
+  },
+  {
+    "category": "gimp",
+    "id": "72f83cdc-bf76-4531-9a1b-eb893a13f8aa",
+    "instruction": "Please rotate my figure to mirror it horizontally."
+  },
+  {
+    "category": "libreoffice_calc",
+    "id": "51b11269-2ca8-4b2a-9163-f21758420e78",
+    "instruction": "Could you help me to sort the records accoring to the amounts ascendingly?"
+  },
+  {
+    "category": "libreoffice_impress",
+    "id": "73c99fb9-f828-43ce-b87a-01dc07faa224",
+    "instruction": "Add \"Page 1\" into the content textbox on Slide 2."
+  },
+  {
+    "category": "libreoffice_writer",
+    "id": "0810415c-bde4-4443-9047-d5f70165a697",
+    "instruction": "Make the line spacing of first two paragraph into double line spacing"
+  },
+  {
+    "category": "multi_apps",
+    "id": "bb83cab4-e5c7-42c7-a67b-e46068032b86",
+    "instruction": "I want to convert an Impress file into a document editable in Writer. Simply place all the text from Impress into \"script.docx\" on the Desktop, and I'll handle the reformatting. Thank you!"
+  },
+  {
+    "category": "os",
+    "id": "e0df059f-28a6-4169-924f-b9623e7184cc",
+    "instruction": "I have a directory named \"todo_list_Jan_1\". Can you help me change its name into \"todo_list_Jan_2\"?"
+  },
+  {
+    "category": "thunderbird",
+    "id": "dd84e895-72fd-4023-a336-97689ded257c",
+    "instruction": "Add a star to every email in local Bills folder"
+  },
+  {
+    "category": "vlc",
+    "id": "8ba5ae7a-5ae5-4eab-9fcc-5dd4fe3abf89",
+    "instruction": "Help me modify the folder used to store my recordings to Desktop"
+  },
+  {
+    "category": "vs_code",
+    "id": "0ed39f63-6049-43d4-ba4d-5fa2fe04a951",
+    "instruction": "Please help me change all the places in this document that say \"text\" to \"test\"."
+  },
+  {
+    "category": "chrome",
+    "id": "af630914-714e-4a24-a7bb-f9af687d3b91",
+    "instruction": "My grandmother has been using the Chrome lately and told me that the font size is way too small for her poor eyesight. Could you set the default font size to the largest for her?"
+  },
+  {
+    "category": "gimp",
+    "id": "b148e375-fe0b-4bec-90e7-38632b0d73c2",
+    "instruction": "Could you assist me in adding a new layer and naming it 'Square'?"
+  },
+  {
+    "category": "libreoffice_calc",
+    "id": "eb03d19a-b88d-4de4-8a64-ca0ac66f426b",
+    "instruction": "Apply matrix transposition to the table in B2:F5 and paste the transposed table at B8 (i.e., the top-left cell of the transposed table should be at B8)"
+  },
+  {
+    "category": "libreoffice_impress",
+    "id": "5c1a6c3d-c1b3-47cb-9b01-8d1b7544ffa1",
+    "instruction": "Bold the text on slide 1. Make the title of size 44pt and underline it on slide 1."
+  },
+  {
+    "category": "libreoffice_writer",
+    "id": "4bcb1253-a636-4df4-8cb0-a35c04dfef31",
+    "instruction": "Export the current document into PDF, keep the file name"
+  },
+  {
+    "category": "multi_apps",
+    "id": "227d2f97-562b-4ccb-ae47-a5ec9e142fbb",
+    "instruction": "I've stored my .xcf file on the Desktop. Can you assist me in copying the image and pasting it into a LibreOffice Writer document? Save the document as 'image.docx' on the Desktop, please."
+  },
+  {
+    "category": "os",
+    "id": "23393935-50c7-4a86-aeea-2b78fd089c5c",
+    "instruction": "Recursively go through the folders of the 'photos' directory and copy any .jpg files found into another directory named 'cpjpg'."
+  },
+  {
+    "category": "thunderbird",
+    "id": "a10b69e1-6034-4a2b-93e1-571d45194f75",
+    "instruction": "Create two local folders in Thunderbird for me: COMPANY and UNIVERSITY."
+  },
+  {
+    "category": "vlc",
+    "id": "215dfd39-f493-4bc3-a027-8a97d72c61bf",
+    "instruction": "Can you disable the cone icon in the splash screen? I am tired of its skeuomorphic design."
+  },
+  {
+    "category": "vs_code",
+    "id": "70745df8-f2f5-42bd-8074-fbc10334fcc5",
+    "instruction": "Please help me open the autosave feature of VS Code and delay AutoSave operations for 500 milliseconds in the VS Code setting."
+  }
+]
