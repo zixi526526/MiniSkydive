@@ -260,3 +260,29 @@ def test_cancel_drag_waits_for_emergency_release(monkeypatch):
         assert events[-1] == ["xdotool", "mouseup", "1"]
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("duration,success", [(60, True), (500, False)])
+def test_hold_expiry_during_focus_poll(keyboard, duration, success):
+    executor, runner = keyboard
+    started = False
+
+    async def active():
+        nonlocal started
+        if started:
+            await asyncio.sleep(1)
+        started = True
+        return True
+
+    assert asyncio.run(executor.hold_key("s", duration, active)) is success
+    assert runner.call_args_list == [
+        call(["xdotool", "keydown", "s"], None),
+        call(["xdotool", "keyup", "s"], None),
+    ]
+
+
+def test_hold_does_not_swallow_host_timeout(keyboard):
+    executor, runner = keyboard
+    active = AsyncMock(side_effect=[True, TimeoutError()])
+    assert not asyncio.run(executor.hold_key("s", 100, active))
+    assert runner.call_args == call(["xdotool", "keyup", "s"], None)

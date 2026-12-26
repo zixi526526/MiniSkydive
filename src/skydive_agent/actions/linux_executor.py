@@ -749,8 +749,18 @@ class LinuxExecutor:
                     return False
                 loop = asyncio.get_running_loop()
                 deadline = loop.time() + duration_ms / 1000
+                # The last focus probe can straddle normal key expiry.
+                # An earlier stalled probe, or a timeout raised by the host,
+                # is a failure. Always release before reporting the outcome.
                 while (remaining := deadline - loop.time()) > 0:
-                    if await asyncio.wait_for(active(), remaining) is not True:
+                    probe = asyncio.timeout_at(min(deadline, loop.time() + 0.1))
+                    try:
+                        async with probe:
+                            if await active() is not True:
+                                return False
+                    except TimeoutError:
+                        if probe.expired() and probe.when() == deadline:
+                            break
                         return False
                     await asyncio.sleep(min(0.02, deadline - loop.time()))
             finally:
