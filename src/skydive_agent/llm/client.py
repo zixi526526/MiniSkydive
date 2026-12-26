@@ -9,7 +9,7 @@ import os
 import time
 import uuid
 from dataclasses import dataclass, field, replace
-from typing import Any, AsyncIterator, Protocol
+from typing import Any, AsyncIterator, Callable, Protocol
 
 import httpx
 
@@ -118,6 +118,15 @@ class UnifiedDualModeLLM:
         child._fallback_active = self._fallback_active
         child._gemini_no_minimal_models = self._gemini_no_minimal_models
         return child
+
+    def set_fast_visual_context(self, provider: Callable[[], list[dict[str, Any]]] | None) -> None:
+        """Supply optional reference parts from this session's authorized viewport.
+
+        Called only for native fast requests with a live image. The host owns
+        capture and must detach and clear each task's timeline at task end.
+        Child sessions do not inherit a parent's provider.
+        """
+        self._native_transport.fast_visual_context = provider
 
     def _can_fallback(self) -> bool:
         fb_url = (self.cfg.fallback_base_url or "").strip().rstrip("/")
@@ -631,6 +640,7 @@ class UnifiedDualModeLLM:
             self._uploaded_img_keys.clear()
 
     async def aclose(self) -> None:
+        self.set_fast_visual_context(None)
         await self.release_remote_session()
         if self._owns_client:
             try:

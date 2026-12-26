@@ -27,6 +27,7 @@ reflect_reasoning_effort = "low"
 # gemini_fast_reasoning_effort = ""      # "" = auto ("minimal" for Helium/Flash, "low" for other Gemini models)
 # gemini_http_max_inline_images = 3      # cap inline screenshots per Gemini HTTP request (0 = keep all)
 # gemini_http_transport = "native"       # "native" | "openai_compat" | "auto"
+# gemini_fast_history_turns = 0         # native stateless_compact only: keep recent exchanges + task/plan/state (0 = full text history)
 # fast_model = ""                        # optional System-1 fast model (e.g. "gemini-3.6-flash")
 
 [context]

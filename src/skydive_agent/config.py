@@ -79,6 +79,7 @@ class LLMConfig:
     gemini_image_evict_high: int = 8
     gemini_image_evict_keep: int = 2
     gemini_thinking_budget: int | None = None
+    gemini_fast_history_turns: int = 0  # Prior exchanges for native stateless fast calls (0 disables).
     gemini_fast_media_resolution: str = "MEDIA_RESOLUTION_MEDIUM"
     gemini_reflect_media_resolution: str = "MEDIA_RESOLUTION_HIGH"
     gemini_hedge_enabled: bool = True

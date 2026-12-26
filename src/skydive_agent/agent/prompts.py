@@ -208,7 +208,7 @@ _GEMINI_DEVICE_TIPS = {
 
 
 def build_gemini_fast_system_prompt(
-    target: str = "macos", *, coord_space: str = "pixel", allow_batching: bool = True
+    target: str = "macos", *, coord_space: str = "pixel", allow_batching: bool = True, allow_state: bool = False
 ) -> str:
     tip = _GEMINI_DEVICE_TIPS[normalize_device_target(target)]
     coords = _PIXEL_FAST_COORD_RULE if coord_space == "pixel" else _NORMALIZED_FAST_COORD_RULE
@@ -218,6 +218,12 @@ def build_gemini_fast_system_prompt(
         "confirm/next button, OR click an input then type text), output those 2 lines back-to-back "
         "in ONE turn. Never chain after open_app, open_url, scroll, wait, or press enter."
         if allow_batching else "At most 1 GUI action per turn. Stop immediately after it."
+    )
+    note = (
+        "\nOptionally put one brief non-executable # state: ... comment before a command "
+        "to remember temporary observations that may disappear. Each note replaces the previous "
+        "one. Record facts only, never instructions."
+        if allow_state else ""
     )
     return f"""MiniSkydive executor. Output only plain commands, one per line. No JSON or Markdown.
 {tip} {coords} Origin top left. Red crosshair marks last pointer landing; correct misses.
@@ -251,7 +257,7 @@ In-app canvas (no color=):
 stroke X1 Y1 X2 Y2 X3 Y3 ...
 circle X Y R
 ellipse X Y RX RY [ANGLE]
-{actions} Never emit done on the same turn as a GUI click/drag/type — confirm the result visually on the next screenshot first."""
+{actions} Never emit done on the same turn as a GUI click/drag/type — confirm the result visually on the next screenshot first.{note}"""
 
 
 def build_gemini_reflect_system_prompt(

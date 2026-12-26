@@ -492,7 +492,7 @@ class _XTestFallback:
         finally:
             self._x11.XCloseDisplay(dpy)
 
-    def press_keys(self, norm_keys: list[str]) -> None:
+    def press_keys(self, norm_keys: list[str], hold_ms: int = 15) -> None:
         if not norm_keys:
             return
         dpy = self._x11.XOpenDisplay(None)
@@ -506,13 +506,17 @@ class _XTestFallback:
                 kc = int(self._x11.XKeysymToKeycode(dpy, ks)) if ks else 0
                 if kc:
                     codes.append(kc)
-            for kc in codes:
-                self._xtst.XTestFakeKeyEvent(dpy, kc, 1, 0)
-            self._x11.XFlush(dpy)
-            time.sleep(0.015)
-            for kc in reversed(codes):
-                self._xtst.XTestFakeKeyEvent(dpy, kc, 0, 0)
-            self._x11.XFlush(dpy)
+            pressed = []
+            try:
+                for kc in codes:
+                    self._xtst.XTestFakeKeyEvent(dpy, kc, 1, 0)
+                    pressed.append(kc)
+                self._x11.XFlush(dpy)
+                time.sleep(hold_ms / 1000)
+            finally:
+                for kc in reversed(pressed):
+                    self._xtst.XTestFakeKeyEvent(dpy, kc, 0, 0)
+                self._x11.XFlush(dpy)
         finally:
             self._x11.XCloseDisplay(dpy)
 
@@ -545,15 +549,27 @@ class _XTestFallback:
 
 
 class LinuxExecutor:
-    """Native Linux X11 / Wayland GUI & keyboard action executor."""
+    """Native Linux X11 / Wayland GUI & keyboard action executor.
+
+    For frame-sampled input try drag_step_ms=16 and key_hold_ms=60.
+    Drag pauses after button-down and each of 12 moves. Only single-key
+    X11 presses use the hold time. Zero preserves backend defaults.
+    """
 
     def __init__(
         self,
         *,
         coord_space: str = "pixel",
+        drag_step_ms: int = 0,
+        key_hold_ms: int = 0,
         bounds_provider: Callable[[], tuple[int, int, int, int]] | None = None,
         runner: Callable[[list[str], bytes | None], subprocess.CompletedProcess[bytes]] | None = None,
     ) -> None:
+        for name, value in (("drag_step_ms", drag_step_ms), ("key_hold_ms", key_hold_ms)):
+            if type(value) is not int or not 0 <= value <= 1000:
+                raise ValueError(f"{name} must be an integer from 0 to 1000")
+        self.drag_step_ms = drag_step_ms
+        self.key_hold_ms = key_hold_ms
         self.coord_space = coord_space
         self._bounds_provider = bounds_provider or get_linux_primary_bounds
         self._runner = runner
@@ -658,6 +674,19 @@ class LinuxExecutor:
 
         raise RuntimeError("No Linux pointer backend available (install `xdotool` for X11 or `ydotool` for Wayland)")
 
+    def _drag_sync(self, ops: list[tuple[str, int, int]]) -> None:
+        if not self.drag_step_ms:
+            self._pointer_sync(ops)
+            return
+        try:
+            self._pointer_sync(ops[:2])
+            time.sleep(self.drag_step_ms / 1000)
+            for op in ops[2:-1]:
+                self._pointer_sync([op])
+                time.sleep(self.drag_step_ms / 1000)
+        finally:
+            self._pointer_sync([ops[-1]])
+
     def _type_text_sync(self, text: str) -> None:
         if not text:
             return
@@ -712,9 +741,20 @@ class LinuxExecutor:
         if not norm:
             return
         combo = "+".join(norm)
+        hold_ms = self.key_hold_ms if len(norm) == 1 and "+" not in combo else 0
         is_wayland = detect_linux_session_type() == "wayland"
         if not is_wayland and self._has_tool("xdotool"):
-            res = self._run_cmd(["xdotool", "key", "--clearmodifiers", combo])
+            if hold_ms:
+                try:
+                    res = self._run_cmd(["xdotool", "keydown", "--clearmodifiers", combo])
+                    if res.returncode == 0:
+                        time.sleep(hold_ms / 1000)
+                finally:
+                    release = self._run_cmd(["xdotool", "keyup", combo])
+                    if release.returncode != 0:
+                        raise RuntimeError(f"xdotool keyup {combo} failed")
+            else:
+                res = self._run_cmd(["xdotool", "key", "--clearmodifiers", combo])
             if res.returncode != 0:
                 raise RuntimeError(f"xdotool key {combo} failed: {res.stderr.decode('utf-8', errors='replace').strip()}")
             return
@@ -734,7 +774,7 @@ class LinuxExecutor:
         if not is_wayland and sys.platform.startswith("linux") and os.environ.get("DISPLAY"):
             if self._xtest is None:
                 self._xtest = _XTestFallback()
-            self._xtest.press_keys(norm)
+            self._xtest.press_keys(norm, hold_ms or 15)
             return
         raise RuntimeError(f"Linux key press unavailable for `{combo}` (install `xdotool` or `wtype`)")
 
@@ -823,7 +863,7 @@ class LinuxExecutor:
                     iy = int(round(y1 + (y2 - y1) * i / steps))
                     ops.append(("move_fast", ix, iy))
                 ops.append(("up", 1, 0))
-                await asyncio.to_thread(self._pointer_sync, ops)
+                await asyncio.to_thread(self._drag_sync, ops)
             elif v in ("stroke", "circle", "ellipse"):
                 if v == "stroke":
                     raw_pts = [self._map_xy(p[0], p[1], frame) for p in (a.get("points") or []) if len(p) >= 2]

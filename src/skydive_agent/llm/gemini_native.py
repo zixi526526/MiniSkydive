@@ -302,6 +302,116 @@ def _encode_inline_data(
     }
 
 
+def _compact_fast_history(messages: list[dict[str, Any]], turns: int) -> list[dict[str, Any]]:
+    """Select prior exchanges plus the live prompt, without changing rolling memory."""
+    roles = [str(m.get("role") or "user").strip().lower() for m in messages]
+    keep = {i for i, role in enumerate(roles) if role in ("system", "developer")}
+    dialogue = [i for i in range(len(messages)) if i not in keep]
+    if not dialogue:
+        return messages
+
+    # Memory drops tags on export. Only inspect the runtime header for task
+    # boundaries, never quoted instructions inside recall or command output.
+    users = []
+    anchors: dict[str, int] = {}
+    for i in dialogue:
+        if roles[i] == "tool":
+            anchors["tool"] = i
+        if roles[i] != "user":
+            continue
+        content = messages[i].get("content")
+        if isinstance(content, list):
+            content = next((p.get("text") for p in content
+                            if isinstance(p, dict) and p.get("type") == "text"), "")
+        text = content if isinstance(content, str) else ""
+        if text.startswith("[USER STOPPED TASK (") or re.match(
+            r"^\[MODE: FAST_ACTION\]\n(?:Timestamp: [^\n]*\n)?(?:New user|User) request \(", text
+        ):
+            users.clear()
+            anchors.clear()
+        users.append(i)
+        if text.startswith("[ARCHIVED MEMORY SUMMARY"):
+            anchors["summary"] = i
+        if text.startswith("[MODE: LOW_THINK_REFLECT]"):
+            anchors["reflection"] = i
+            if "\n[BASH TOOL RESULT]" in text or "\n[RECALLED HISTORY FROM " in text:
+                anchors["feedback"] = i
+        elif text.startswith(("[FAST]", "[MODE: FAST_ACTION]")):
+            if "\nPlan: " in text or "\nActive plan from planner:" in text or "\nExecute the planner's" in text:
+                anchors["plan"] = i
+            if "\nLive stream updates" in text:
+                anchors["updates"] = i
+
+    if not users:
+        return messages
+    keep.add(users[0])
+    start = users[max(0, len(users) - turns - 1)]
+    keep.update(i for i in dialogue if i >= start)
+    for i in anchors.values():
+        keep.add(i)
+        # Keep the planner response paired with its observation.
+        if roles[i] == "user":
+            for j in range(i + 1, len(messages)):
+                if roles[j] in ("system", "developer"):
+                    continue
+                if roles[j] == "assistant":
+                    keep.add(j)
+                break
+
+    # Only assistant observations from this task can outlive the action window.
+    # Remove superseded notes even from exchanges retained for other reasons.
+    note_found = False
+    cleaned = {}
+    for i in reversed(dialogue):
+        if i < users[0]:
+            break
+        if roles[i] != "assistant" or (note_found and i not in keep):
+            continue
+        content = messages[i].get("content")
+        parts = content if isinstance(content, list) else [{"type": "text", "text": content}]
+        remaining = []
+        changed = False
+        for part in reversed(parts):
+            text = part.get("text") if isinstance(part, dict) and part.get("type") == "text" else None
+            if not isinstance(text, str) or "# state:" not in text:
+                remaining.append(part)
+                continue
+            lines = []
+            for line in reversed(text.splitlines(keepends=True)):
+                if not line.lstrip().startswith("# state:"):
+                    lines.append(line)
+                    continue
+                changed = True
+                body = line.lstrip()[len("# state:"):].strip()
+                if body and not note_found:
+                    note_found = True
+                    note = "# state: " + body[:160]
+                    if i in keep:
+                        lines.append(note + ("\n" if line[-1].isspace() else ""))
+                    else:
+                        cleaned[i] = note
+            if lines:
+                remaining.append({**part, "text": "".join(reversed(lines))})
+        if changed and i in keep:
+            remaining.reverse()
+            cleaned[i] = remaining if isinstance(content, list) else (remaining[0]["text"] if remaining else "")
+
+    result = []
+    for i in sorted(keep | cleaned.keys()):
+        if i in cleaned and not cleaned[i]:
+            continue
+        msg = messages[i] if i in keep else {"role": "assistant"}
+        content = cleaned.get(i, msg.get("content"))
+        if i in cleaned:
+            msg = {**msg, "content": content}
+        # Omission can merge previously separate user turns. Strip historical
+        # images before translation, including already encoded native parts.
+        if i != dialogue[-1] and isinstance(content, list):
+            msg = {**msg, "content": [p for p in content if isinstance(p, dict) and p.get("type") == "text"]}
+        result.append(msg)
+    return result
+
+
 def translate_messages_to_native(
     messages: list[dict[str, Any]],
     *,
@@ -599,6 +709,7 @@ class GeminiNativeTransport:
         self.last_ttft_ms: float | None = None
         self.last_hedged: bool = False
         self.last_hedge_won: bool = False
+        self.fast_visual_context: Callable[[], list[dict[str, Any]]] | None = None
         self.last_finish_reason: str | None = None
         self.last_reasoning_content: str = ""
 
@@ -623,9 +734,13 @@ class GeminiNativeTransport:
             or getattr(cfg, "gemini_prefix_strategy", None)
             or DEFAULT_PREFIX_STRATEGY
         )
+        if mode == "fast" and strategy.strip().lower() == "stateless_compact":
+            turns = getattr(cfg, "gemini_fast_history_turns", 0)
+            if isinstance(turns, int) and turns > 0:
+                messages = _compact_fast_history(messages, turns)
         raw_max_live = getattr(cfg, "gemini_max_live_images", None)
         if raw_max_live is None:
-            # Default 1 for stateless_compact, but allow up to 3 when a motion sequence
+            # Default 1 for stateless_compact, but allow up to 5 when a motion sequence
             # places multiple images in the final user turn.
             max_live_images = self._default_max_live_images(messages, strategy)
         else:
@@ -662,6 +777,14 @@ class GeminiNativeTransport:
             image_quality=img_quality,
             coord_space=coord_space,
         )
+
+        # Visual memory is session-local, opt-in, and never replaces the live image.
+        if mode == "fast" and self.fast_visual_context and contents and contents[-1]["role"] == "user":
+            parts = contents[-1]["parts"]
+            images = [i for i, part in enumerate(parts)
+                      if part.get("inlineData", {}).get("mimeType", "").startswith("image/")]
+            if images:
+                parts[images[-1]:images[-1]] = self.fast_visual_context()
 
         configured_tokens = (
             int(getattr(cfg, "reflect_max_tokens", 6144) or 6144)
@@ -718,7 +841,7 @@ class GeminiNativeTransport:
                 trailing_imgs += sum(
                     1 for part in content if isinstance(part, dict) and _extract_image_url(part) is not None
                 )
-        return max(1, min(3, trailing_imgs)) if trailing_imgs > 1 else 1
+        return max(1, min(5, trailing_imgs))
 
     def _maybe_negotiate_400(
         self,

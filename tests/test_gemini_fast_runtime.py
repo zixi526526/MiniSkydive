@@ -1303,3 +1303,39 @@ def test_rev2_adaptive_settle_stall_cancel_and_guard_frame_anchor(tmp_path: Path
     assert seen_fresh_after, "expected aborted_guard_frame to be passed to adaptive settle"
     fa_val, cf_ts = seen_fresh_after[0]
     assert cf_ts > fa_val
+
+
+def test_native_compact_continuation_keeps_static_screen(tmp_path: Path) -> None:
+    """An unchanged viewport still needs to reach the model after planning."""
+    cfg = AppConfig(
+        llm=_gemini_llm_cfg(),
+        context=ContextConfig(runs_dir=str(tmp_path), prefill_on_rollover=False),
+        vad=VADConfig(backend="energy"),
+        agent=AgentConfig(dry_run=True, gemini_fast_profile="on", reflect_mode="smart"),
+    )
+    cfg.llm.gemini_http_transport = "native"
+    cfg.llm.gemini_wire_cache_strategy = "stateless_compact"
+    llm = _ScriptedLLM(
+        ["escalate \"observe\"\n", "done \"ready\"\n"],
+        [{"task_completed": False, "should_continue": True, "next_action_plan": "read again"},
+         {"task_completed": True, "should_continue": False, "next_action_plan": ""}],
+        cfg=cfg.llm, manages_wire_images=True,
+    )
+    raw = _jpeg()
+    rt = SkyDiveRuntime(
+        cfg, llm=llm, asr=MockASR(), executor=DryRunExecutor(),
+        history=HistoryStore(tmp_path,session_id="still"),
+        frame_provider=lambda seq: ScreenFrame(raw, 320, 180, seq=seq),
+    )
+
+    async def run():
+        try:
+            await rt.submit_text("inspect the static page", wait=True)
+        finally:
+            await rt.aclose()
+
+    asyncio.run(run())
+    assert len(llm.fast_calls) == 2
+    from skydive_agent.llm.gemini_native import GeminiNativeTransport
+    p = GeminiNativeTransport().build_payload(llm.fast_calls[1], cfg=cfg.llm, model="gemini-helium", mode="fast")
+    assert any("inlineData" in item for item in p["contents"][-1]["parts"])

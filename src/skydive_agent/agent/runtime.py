@@ -408,6 +408,8 @@ class SkyDiveRuntime:
                 target,
                 coord_space=self.cfg.agent.coord_space,
                 allow_batching=(self.cfg.agent.gemini_batch_max_gui_actions >= 2),
+                allow_state=(self.cfg.llm.gemini_fast_history_turns > 0 and self._is_gemini_http_mode()
+                             and self.cfg.llm.gemini_wire_cache_strategy == "stateless_compact"),
             )
         return build_system_prompt(target, coord_space=self.cfg.agent.coord_space)
 
@@ -1479,6 +1481,11 @@ class SkyDiveRuntime:
                         if not post_think_frames or fresh.seq != post_think_frames[-1].seq:
                             post_think_frames.append(fresh)
                     think_update_note = ""
+                    # Native compact mode drops the image from the reflection turn.
+                    # A stable screen still needs a current observation for the next action.
+                    if (not post_think_frames and use_gemini_fast and self._is_gemini_http_mode()
+                            and self.cfg.llm.gemini_wire_cache_strategy == "stateless_compact"):
+                        attach_frame = self._latest_frame
                     if post_think_frames:
                         had_live_motion = len(post_think_frames) >= 2
                         attach_frame, attach_extra_frames = self._sample_motion_frames(post_think_frames, max_frames=5)
