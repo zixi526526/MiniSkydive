@@ -1,0 +1,1 @@
+{"actual": {"sha256": "815e5f77dcd2c19b543729c5b71b1d55a2b411ec4447492d57148e7f429547e6", "pages": 5, "chars": 3755}, "expected": {"sha256": "a476731ba8fbb81c14001e98e72aa3c77f83abef450f0baca9eaa47d515fe4ef", "pages": 5, "chars": 3772}, "score": 0.9977414640627076, "no_ws_equal": true, "normalized": true, "extra": 0, "missing": 0}

@@ -2,6 +2,12 @@
 
 [架构与需求](ARD.md) · [模型选型](adr/002-single-vs-dual-model.md) · [下一轮计划](ROADMAP.md)
 
+## 2026-12-26 · 当前静态桌面基线
+
+[OSWorld-Verified 20 题报告](benchmarks/2026-12-26-osworld-static20/README.md) · [固定样本与执行器](../scripts/osworld_static/README.md) · [逐题数据](benchmarks/2026-12-26-osworld-static20/summary.csv)
+
+Ubuntu 1920×1080，纯 Helium HTTP，每题最多 30 步。20 道人工选取的静态任务，18 道满分，平均分 94.99%。未完成 360 题全套评测。后续静态桌面回归优先复用这组题。下方 Arena 记录用于历史分析。
+
 ## 2026-12-26 · 纯 Live 选型实验
 
 [英文 L4 八题三组对照](benchmarks/2026-12-26-live-l4/README.md) · [逐题数据](benchmarks/2026-12-26-live-l4/summary.csv) · [决策树](adr/005-live-vs-helium.md)

@@ -6,7 +6,8 @@
 
 | 想了解的问题 | 阅读入口 |
 | --- | --- |
-| 实时音画对照与当前基线在哪里？ | [Live 八题对照](benchmarks/2026-12-26-live-l4/README.md) · [英文冻结协议](benchmarks/2026-12-26-en-l4/protocol.md) |
+| 静态桌面任务表现如何？ | [OSWorld 首轮基线](benchmarks/2026-12-26-osworld-static20/README.md) · [实验代码](../scripts/osworld_static/README.md) |
+| 历史音画实验在哪里？ | [Live 八题对照](benchmarks/2026-12-26-live-l4/README.md) · [英文冻结协议](benchmarks/2026-12-26-en-l4/protocol.md) |
 | 此前为何优先做单模型？ | [ADR 002 · 模型选型](adr/002-single-vs-dual-model.md) |
 | L4 成绩、API 用量与 Windows 历史数据在哪里？ | [实机基准与计费口径](BENCHMARK.md) |
 | 怎样复测早期中文 13 题？ | [GCP L4 环境与复测步骤](benchmarks/2026-12-26-l4/README.md) |

@@ -9,7 +9,7 @@
 ## 环境与硬件
 
 - GCP us-central1-a，C3 Standard 8 Spot，8 vCPU、32 GiB、100 GB pd-balanced，Intel Xeon Platinum 8481C，嵌套虚拟化。宿主 Debian 12，Docker 20.10.24。每个任务独立启用 Docker、QEMU、KVM 和全新的 Ubuntu 来宾，使用只读基盘和临时写入层。实际进程检查 -smp 4、-m 8G 和 KVM。最多两个来宾并行，每批等待两题完全退出再开始下批。端口只绑定 127.0.0.1。
-- 上游论文没有指定桌面宿主的 CPU 和内存。H800 用于语音识别或本地模型。上游 [Docker 默认](https://github.com/xlang-ai/OSWorld/blob/61d031b59b60e8fa350181fbcb522d116552a789/desktop_env/providers/docker/provider.py)为每个来宾 4 vCPU 和 4 GiB；[AWS 配置](https://github.com/xlang-ai/OSWorld/blob/61d031b59b60e8fa350181fbcb522d116552a789/desktop_env/providers/aws/manager.py)为 t3.xlarge，不能据此反推论文硬件。本次每个来宾提高到 8 GiB。处理器并非独占，网络与共享负载仍会影响耗时。
+- 上游论文没有指定桌面宿主的 CPU 和内存。H800 用于语音识别或本地模型。上游 [Docker 默认](https://github.com/xlang-ai/OSWorld/blob/61d031b59b60e8fa350181fbcb522d116552a789/desktop_env/providers/docker/provider.py)为每个来宾 4 vCPU 和 4 GiB。[AWS 配置](https://github.com/xlang-ai/OSWorld/blob/61d031b59b60e8fa350181fbcb522d116552a789/desktop_env/providers/aws/manager.py)为 t3.xlarge，不能据此反推论文硬件。本次每个来宾提高到 8 GiB。处理器并非独占，网络与共享负载仍会影响耗时。
 - [官方 Ubuntu 镜像](https://github.com/xlang-ai/OSWorld/blob/61d031b59b60e8fa350181fbcb522d116552a789/docs/guest-image-status.md)的压缩包 SHA-256 为 `b795b6cd4c69b252c1b4f10150a347795555032501b60fd031751ed09b896712`。Docker 镜像 ID 为 `sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4`。启用官方 server_update=auto 和 suppress_update_popups，预载所选题的输入及评分参考文件。参考文件仅供评分器使用。
 
 ## 模型和权限
@@ -19,3 +19,9 @@
 - 模型仅接收屏幕、原始指令、通用权限说明和自身的操作反馈。停用终端、访问辅助树、音频、Shell、外部服务以及自动化专用解题动作。通过白名单将单条动作翻译为固定的 PyAutoGUI 调用。无任意 Python 输入。官方初始化与验收脚本可读写来宾系统。模型不接收参考答案、内部状态或评分。
 - 结束时由官方 DesktopEnv.evaluate 执行 postconfig 和判分。部分题会由官方脚本完成最后的保存或关闭窗口。获得满分只表示通过该题判据，不保证模型独立保存、没有副作用或完成了真实办公交付。
 - 费用为返回的用量按 [Gemini Helium 标准价格](https://aistudio.google.com/docs/pricing#gemini-helium) 估算。每百万 token 普通输入 1.50 美元、显式缓存读取 0.075 美元、输出和思考 7.50 美元。未核对账单，不含代理订阅、网络、税费、长期保留或抵扣。
+
+## 费用边界与恢复
+
+- 两路并行从首题启动到末题评分历时 797 秒。按本轮 [C3 Spot](https://cloud.google.com/spot-vms/pricing) 的 c3-standard-8 每小时 0.128976 美元、[100 GiB 平衡盘](https://cloud.google.com/compute/disks-image-pricing) 每小时约 0.0137 美元和 [Spot 外部 IPv4](https://cloud.google.com/vpc/network-pricing) 每小时 0.0025 美元，正式计分期的主机、盘和地址合计约 0.032 美元。计入正式模型请求约 0.553 美元。额外准备、升配、诊断、归档和停机时间另计，最终以账单为准。
+- 测试后保留预装环境，停机状态下 100 GiB 平衡盘按当前标价约 10 美元/月。旧 Arena 的实例和 50 GB 盘已删除，保留本地实验和恢复快照，快照单独计费。
+- 原始归档包含首尾截图、每局输入类型和坐标、请求元数据、只读 SQLite 判分证据、脱敏报告和已锁定的源码。可在归档副本中执行 `python3 -B summarize.py` 与 `python3 -B replay.py` 重新聚合，使用 `sha256sum --check --quiet SHA256SUMS` 验证文件。复测时从独立的干净工作目录开始，不覆写本次样本。

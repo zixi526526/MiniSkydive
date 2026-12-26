@@ -1,0 +1,54 @@
+{
+  "count": 20,
+  "passed": 18,
+  "avg": 0.9498870732031354,
+  "first": "2026-12-26T07:54:32+00:00",
+  "end": "2026-12-26T08:07:49+00:00",
+  "calls": 152,
+  "measured": 152,
+  "usd": 0.520686,
+  "controls": [
+    {
+      "idx": 1,
+      "status": "scored",
+      "score": 0.0,
+      "sha256": "3159aabccc09e1eef4b04821d674b2b0009c6d4bad6d9f28346a9c4b67224d78"
+    },
+    {
+      "idx": 2,
+      "status": "scored",
+      "score": 0.0,
+      "sha256": "0a3b490902c36cca64aef14604b904b22f7e0dcf67286ea16af145c18e165134"
+    },
+    {
+      "idx": 3,
+      "status": "scored",
+      "score": 0.0,
+      "sha256": "1b80daa7c9a2b885a0553404634da943ccc05b21db3cdc0cc457e8191094b5ac"
+    },
+    {
+      "idx": 4,
+      "status": "scored",
+      "score": 0.0,
+      "sha256": "ba53823e20a686149fdf94f60a10537a035ae43542b323ac3bec28db81bb5099"
+    },
+    {
+      "idx": 5,
+      "status": "scored",
+      "score": 0.0,
+      "sha256": "e44966911c57538f9562ba64f56a18db14261fedf4373aa7b5721c0cba9f971d"
+    },
+    {
+      "idx": 10,
+      "status": "scored",
+      "score": 0.0,
+      "sha256": "3fb4f23a645f09f238f471cd646169d598482675f797a5e71af2e181a8efd834"
+    }
+  ],
+  "false_completion": [
+    6,
+    15
+  ],
+  "median_boot": 20.685,
+  "median_action_count": 7.0
+}
