@@ -1,0 +1,33 @@
+{"test": "key", "key": "g", "ok": true, "events": [["keydown", "KeyG", 0, 0, true]]}
+{"test": "key", "key": "h", "ok": true, "events": [["keydown", "KeyH", 0, 0, true]]}
+{"test": "key", "key": "p", "ok": true, "events": [["keydown", "KeyP", 0, 0, true]]}
+{"test": "key", "key": "w", "ok": true, "events": [["keydown", "KeyW", 0, 0, true]]}
+{"test": "key", "key": "s", "ok": true, "events": [["keydown", "KeyS", 0, 0, true]]}
+{"test": "key", "key": ";", "ok": true, "events": [["keydown", "Semicolon", 0, 0, true]]}
+{"test": "key", "key": "semicolon", "ok": true, "events": [["keydown", "Semicolon", 0, 0, true]]}
+{"test": "key", "key": "arrowup", "ok": true, "events": [["keydown", "ArrowUp", 0, 0, true]]}
+{"test": "key", "key": "up", "ok": true, "events": [["keydown", "ArrowUp", 0, 0, true]]}
+{"test": "key", "key": "space", "ok": true, "events": [["keydown", "Space", 0, 0, true]]}
+{"test": "key", "key": "enter", "ok": true, "events": [["keydown", "Enter", 0, 0, true]]}
+{"test": "key", "key": "1", "ok": true, "events": [["keydown", "Digit1", 0, 0, true]]}
+{"test": "key", "key": "q", "ok": true, "events": [["keydown", "KeyQ", 0, 0, true]]}
+{"test": "key", "key": "e", "ok": true, "events": [["keydown", "KeyE", 0, 0, true]]}
+{"test": "key", "key": "o", "ok": true, "events": [["keydown", "KeyO", 0, 0, true]]}
+{"test": "key", "key": "y", "ok": true, "events": [["keydown", "KeyY", 0, 0, true]]}
+{"test": "key", "key": "u", "ok": true, "events": [["keydown", "KeyU", 0, 0, true]]}
+{"test": "key", "key": "i", "ok": true, "events": [["keydown", "KeyI", 0, 0, true]]}
+{"test": "input", "bounds": [0, 88, 1280, 800], "points": 12, "trusted": true, "max_error_px": 0.5}
+{"test": "controls", "received": ["wheel", "wheel", "wheel", "contextmenu", "Escape", "Delete", "ControlLeft", "KeyA"]}
+{"test": "render", "mode": "mesa-no-composite", "game": "E4", "check": "E4", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "44364225d3a95397abbec7475e2841ecd403d60cfb62cded85293097c94f45b7", "peak": 0, "rms": 0.0, "hz": 24.1, "p95": 45, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "D2", "check": "D2", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "dd435907abcf25ebdc2272df3a6e2caf299d5aa34ee2dd93967d768d601173fe", "peak": 19758, "rms": 2375.78, "hz": 60.1, "p95": 18, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "E3", "check": "E3", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "61628ebf627a61668eb53177f39cf42d426081152961e64d0c45a6efa5a148c2", "peak": 28359, "rms": 2225.86, "hz": 60.2, "p95": 17, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "A2", "check": "A2", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "110933d023ea6c744866ea2d8138803fc65987886ec9296d39399a8fedee6bc0", "peak": 1407, "rms": 43.26, "hz": 60.1, "p95": 17, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "E1", "check": "E1", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "e19f0277c7f654f4f371d3d7b2faa6d8e97deb2ef35a1542f2e445ce55e6790f", "peak": 14450, "rms": 2545.66, "hz": 60.1, "p95": 18, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "C1", "check": "C1", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "49151d0e7263a3e8703eea7aa5af783bc3eda931208179c67f751aa3c54db8f3", "peak": 21757, "rms": 2606.05, "hz": 60.1, "p95": 17, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "C2", "check": "C2", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "28fe93e8c5acc0887285035b5bf8f4eacb045c989fe98634cb862b7303c82234", "peak": 21483, "rms": 1889.38, "hz": 60.1, "p95": 17, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "E2", "check": "E2", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "18a72fdfa2bba753a430d5df74bd3fc8615adb5b833644566837c9915431377c", "peak": 25882, "rms": 3119.83, "hz": 60.2, "p95": 17, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "B1", "check": "B1", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "826a0eba4c62de50ebd1d83be925a53d0a7b69a87d0bc00d652ee8f94013273b", "peak": 23416, "rms": 2217.33, "hz": 60.3, "p95": 18, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "B2", "check": "B2", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "894aa2937a254b2feb55901211eae9c872c0919e19896996d24f409faf93496f", "peak": 8015, "rms": 1011.49, "hz": 60.1, "p95": 18, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "B3", "check": "B3", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "70f49bb20a25c22246e6dc9d8e2362875ce832b2b475b14d3c42127c7219a717", "peak": 2162, "rms": 57.39, "hz": 60.1, "p95": 17, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "D1", "check": "D1", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "d482a215296b8427e0b14e64f7b25044d4a11c6b3f35496186572b9ecfefad20", "peak": 0, "rms": 0.0, "hz": 60.1, "p95": 17, "focused": true, "lost": false}
+{"test": "render", "mode": "mesa-no-composite", "game": "A1", "check": "A1", "bounds": [0, 88, 1280, 800], "errors": [], "prompt": "f6b7aebc4843e129e17dbe8722c543b6d509ff3dca8a0cbeeb98a816cf05315b", "peak": 2582, "rms": 190.18, "hz": 60.1, "p95": 18, "focused": true, "lost": false}
