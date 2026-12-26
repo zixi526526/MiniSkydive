@@ -1,8 +1,8 @@
 # Gemini HTTP 架构与需求
 
-[英文 L4 第十轮](benchmarks/2026-12-26-en-l4/README.md)是当前纯 Helium 对照。旧中文运行、Windows 记录和论文阶梯分单独列示。
+[英文 L4 第十轮](benchmarks/2026-12-26-en-l4/README.md)是 Arena 的历史 HTTP 对照。旧中文运行、Windows 记录和论文阶梯分单独列示。
 
-**暂停纯 Helium 调优，保留 HTTP 回归基线。** [八题对照](benchmarks/2026-12-26-live-l4/README.md)尚未证实 Live 能稳定提高实时命中率。暂缓切换及混合开发，优先验证通用本地感知和执行时序。见 [ADR 005 · 选型决策树](adr/005-live-vs-helium.md)。
+**当前优先验证纯 Helium HTTP 的静态桌面能力。** 采用 OSWorld-Verified 20 题作为第一轮诊断。暂不追求高动态游戏表现，暂停实时控制及 Live 混合开发。见 [ADR 006 · 桌面任务决策树](adr/006-static-desktop.md)。
 
 | 想了解的问题 | 阅读入口 |
 | --- | --- |
