@@ -49,7 +49,7 @@ EventCallback = Callable[[EngineEvent], Awaitable[None] | None]
 _OVERLAY_VERBS = frozenset({"pen", "marker", "label", "caption", "clear"})
 _POINTER_VERBS = frozenset({"click", "double_click", "right_click", "move", "drag", "scroll"})
 _NON_MUTATING_GUI_VERBS = frozenset({"say", "done", "noop", "escalate", "wait"}) | _OVERLAY_VERBS
-_BARRIER_VERBS = frozenset({"open_app", "open_url", "scroll", "wait", "escalate", "noop", "done"})
+_BARRIER_VERBS = frozenset({"cue", "pulse", "track", "hold", "open_app", "open_url", "scroll", "wait", "escalate", "noop", "done"})
 _BARRIER_PRESS_KEYS = frozenset({"enter", "return", "esc", "escape", "f5", "back", "home", "recent", "win", "super"})
 _NAV_CLOSE_HOTKEYS = frozenset({
     "cmd+w", "ctrl+w", "cmd+q", "ctrl+q", "alt+f4",
@@ -200,6 +200,7 @@ class SkyDiveRuntime:
         self._partial_requeue_task: asyncio.Task[Any] | None = None
         self._early_instant_history: set[str] = set()
         self._last_visual_seq_seen: int = -1
+        self.fast_observation_ts: float | None = None
         self._live_stream_notes: list[str] = []
         self._live_stream_frames: list[ScreenFrame] = []
         self._live_stream_event = asyncio.Event()
@@ -408,8 +409,15 @@ class SkyDiveRuntime:
                 target,
                 coord_space=self.cfg.agent.coord_space,
                 allow_batching=(self.cfg.agent.gemini_batch_max_gui_actions >= 2),
-                allow_state=(self.cfg.llm.gemini_fast_history_turns > 0 and self._is_gemini_http_mode()
-                             and self.cfg.llm.gemini_wire_cache_strategy == "stateless_compact"),
+                revision_checks=self.cfg.agent.gemini_revision_checks,
+                visual_cue=getattr(self.executor, "visual_cue", False) is True,
+                timed_hold=getattr(self.executor, "timed_hold", False) is True,
+                allow_state=(
+                    self.cfg.llm.gemini_fast_state_notes
+                    and self.cfg.llm.gemini_fast_history_turns > 0
+                    and gemini_http.uses_native_transport(self.cfg.llm)
+                    and self.cfg.llm.gemini_wire_cache_strategy == "stateless_compact"
+                ),
             )
         return build_system_prompt(target, coord_space=self.cfg.agent.coord_space)
 
@@ -1483,7 +1491,7 @@ class SkyDiveRuntime:
                     think_update_note = ""
                     # Native compact mode drops the image from the reflection turn.
                     # A stable screen still needs a current observation for the next action.
-                    if (not post_think_frames and use_gemini_fast and self._is_gemini_http_mode()
+                    if (not post_think_frames and use_gemini_fast and gemini_http.uses_native_transport(self.cfg.llm)
                             and self.cfg.llm.gemini_wire_cache_strategy == "stateless_compact"):
                         attach_frame = self._latest_frame
                     if post_think_frames:
@@ -1525,6 +1533,7 @@ class SkyDiveRuntime:
                     recalled_history = ""
 
                 latest_attached = attach_extra_frames[-1] if attach_extra_frames else attach_frame
+                self.fast_observation_ts = latest_attached.ts if latest_attached is not None else None
                 if latest_attached is not None:
                     self._last_visual_seq_seen = latest_attached.seq
                 post_action_stale_note = ""
@@ -2227,7 +2236,7 @@ class SkyDiveRuntime:
                         step=step,
                         action_results=burst_action_results,
                         memory=self.memory,
-                        post_action_frame=post_frame,
+                        post_action_frame=(post_frame or self._latest_frame) if use_gemini_fast and self._is_gemini_http_mode() else post_frame,
                         history_path=str(self.history.history_path),
                         loop_note=loop_note,
                         frame_warning=post_action_stale_note,

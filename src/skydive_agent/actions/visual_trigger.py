@@ -7,6 +7,7 @@ class VisualTrigger:
     """Watch a box with center and half-extents in thousandths of each axis.
 
     Threshold is the mean strongest RGB channel change, scaled to [0, 1].
+    The latest score is available even for suppressed edges.
     A return below half threshold rearms the detector. Edges during cooldown
     are consumed so a held change cannot produce a delayed action.
     """
@@ -30,6 +31,7 @@ class VisualTrigger:
         self.reset()
 
     def reset(self) -> None:
+        self.score = 0.0
         self._size = None
         self._baseline = None
         self._active = False
@@ -60,12 +62,12 @@ class VisualTrigger:
         peak = ImageChops.lighter(ImageChops.lighter(red, green), blue)
         # Weight by area so a few high-contrast cursor pixels have little effect.
         total = sum(i * count for i, count in enumerate(peak.histogram()))
-        score = total / (255 * peak.width * peak.height)
+        self.score = total / (255 * peak.width * peak.height)
         if self._active:
-            if score <= self._threshold / 2:
+            if self.score <= self._threshold / 2:
                 self._active = False
             return False
-        if score < self._threshold:
+        if self.score < self._threshold:
             return False
         self._active = True
         if now < self._ready_at:

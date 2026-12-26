@@ -79,7 +79,9 @@ class LLMConfig:
     gemini_image_evict_high: int = 8
     gemini_image_evict_keep: int = 2
     gemini_thinking_budget: int | None = None
+    gemini_retry_before_output: bool = False
     gemini_fast_history_turns: int = 0  # Prior exchanges for native stateless fast calls (0 disables).
+    gemini_fast_state_notes: bool = True  # Only with an explicit fast history window.
     gemini_fast_media_resolution: str = "MEDIA_RESOLUTION_MEDIUM"
     gemini_reflect_media_resolution: str = "MEDIA_RESOLUTION_HIGH"
     gemini_hedge_enabled: bool = True
@@ -219,6 +221,7 @@ class AgentConfig:
     gemini_fast_profile: str = "off"  # "off" | "auto" | "on"
     gemini_reflect_policy: str = "smart"  # "on_anomaly" | "smart" | "always"
     gemini_batch_max_gui_actions: int = 1
+    gemini_revision_checks: bool = False
     batch_inter_action_ms: int = 60
     batch_abort_global_diff: float = 0.40
     batch_abort_roi_diff: float = 0.12

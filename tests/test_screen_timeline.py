@@ -133,3 +133,52 @@ def test_compact_motion_retains_up_to_five_annotated_frames(count):
     assert sum("inlineData" in x for x in wire["contents"][-1]["parts"]) == min(
         5, count
     )
+
+
+@pytest.mark.parametrize("switch", [1.95, 2.45, 2.85])
+def test_heartbeat_preserves_dwell_and_static_preview_is_sent_once(switch):
+    timeline = ScreenTimeline()
+    red = Image.new("RGB", (200, 100), "red")
+    blue = Image.new("RGB", red.size, "blue")
+    for tick in range(0, int(switch * 100), 20):
+        timeline.observe(red, tick / 100)
+    timeline.observe(blue, switch)
+    assert len(timeline.parts(switch)) == 3
+    for tick in range(1, 20):
+        timeline.observe(blue, switch + tick)
+        assert len(timeline.parts(switch + tick)) == 1
+    assert [s.image.getpixel((0, 0)) for s in timeline.select(switch + 19)] == [
+        (255, 0, 0)
+    ]
+
+
+def test_onsets_use_session_origin_and_sample_count_despite_jitter():
+    from skydive_agent.llm.screen_timeline import AudioOnsets
+
+    detector = AudioOnsets()
+    sound = b"\x20\x08" * 320
+    detector.push(sound, 8.02)
+    detector.push(sound, 8.025)
+    detector.push(b"\0\0" * 5760, 8.41)
+    detector.push(sound, 8.42)
+    detector.push(b"\0\0" * 6080, 8.79)
+    detector.push(sound, 8.795)
+    assert detector.recent() == pytest.approx((8, 8.8))
+
+
+def test_compact_prioritizes_anchor_and_onset_and_skips_stale_replays():
+    timeline = ScreenTimeline(compact=True)
+    for i, at in enumerate([0, 2, *range(20, 32)]):
+        timeline.observe(Image.new("RGB", (320, 180), (i * 18, i * 18, i % 2 * 255)), at)
+    onsets = (21.5,)
+    frames = timeline.select(31, onsets)
+    assert len(frames) == 6
+    assert {0, 21} <= {s.at for s in frames}
+    atlas = timeline.parts(31, onsets)[1]["inlineData"]
+    assert atlas["mimeType"] == "image/webp"
+    image = Image.open(io.BytesIO(base64.b64decode(atlas["data"])))
+    assert image.format == "WEBP" and image.width <= 720
+    assert len(timeline.parts(31.1, onsets)) == 1
+    assert len(timeline.parts(31.2, (21.5, 30.5))) == 3
+    assert len(timeline.parts(31.3, (30.5,))) == 1
+    assert len(timeline.parts(35, (34.5,))) == 1

@@ -28,8 +28,14 @@ class Scene:
 class ScreenTimeline:
     """Keep stable scene changes and recent snapshots, never full-size frames."""
 
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
+    def __init__(self, compact: bool = False) -> None:
+        self._compact = compact
+        self._lock = threading.RLock()
+        self._stable_since = 0.0
+        self._last_capture = -math.inf
+        self._changed = -math.inf
+        self._sent = -math.inf
+        self._heard = -math.inf
         self._recent: deque[Scene] = deque(maxlen=64)
         self._anchors: list[Scene] = []
         self._size: tuple[int, int] | None = None
@@ -39,6 +45,7 @@ class ScreenTimeline:
             self._recent.clear()
             self._anchors.clear()
             self._size = None
+            self._last_capture = self._changed = self._sent = self._heard = -math.inf
 
     @staticmethod
     def _distance(left: Scene, right: Scene) -> float:
@@ -54,23 +61,33 @@ class ScreenTimeline:
         thumb = thumb.convert("RGB")
         scene = Scene(at, thumb, np.asarray(thumb.resize((48, 27)), dtype=np.int16))
         with self._lock:
+            if at <= self._last_capture:
+                return False
             if self._size != image.size:
+                self.clear()
                 self._size = image.size
-                self._anchors.clear()
-                self._recent.clear()
-            if self._recent:
+            self._last_capture = at
+            if not self._recent:
+                self._stable_since = at
+            else:
                 last = self._recent[-1]
-                if at <= last.at:
-                    return False
                 delta = self._distance(scene, last)
-                if delta < 0.018 and at - last.at < 2.0:
-                    return False
-                # Retain representative stable views for cross-stage recall.
-                if at - last.at >= 0.7 and delta >= 0.05:
-                    if all(self._distance(last, a) > 0.04 for a in self._anchors):
-                        self._anchors.append(last)
-                        if len(self._anchors) > 5:
-                            self._anchors.pop(0)
+                if delta < 0.018:
+                    if at - last.at < 2.0:
+                        return False
+                else:
+                    # Heartbeats refresh the sample without restarting the dwell time.
+                    if delta >= 0.05:
+                        self._changed = at
+                        if at - self._stable_since >= 0.7:
+                            self._anchors = [
+                                a for a in self._anchors
+                                if at - a.at <= 120 and self._distance(last, a) > 0.04
+                            ]
+                            if len(self._anchors) >= 5:
+                                self._anchors.pop(1)  # Keep the earliest stage.
+                            self._anchors.append(last)
+                    self._stable_since = at
             self._recent.append(scene)
             return True
 
@@ -80,44 +97,39 @@ class ScreenTimeline:
             anchors = [s for s in self._anchors if 0 <= now - s.at <= 120]
         if not frames:
             return []
-        chosen = []
-        for s in reversed(frames[:-1]):
-            if now - s.at < 0.22 or (chosen and chosen[-1].at - s.at < 0.54):
-                continue
-            if self._distance(s, frames[-1]) < 0.018:
-                continue
-            if chosen and self._distance(s, chosen[-1]) < 0.018:
-                continue
-            chosen.append(s)
-            if len(chosen) == 8:
-                break
-        # An onset often falls inside an otherwise unremarkable static view.
-        # Prefer that view to a later animation frame, without using future pixels.
-        for onset in reversed(onsets[-3:]):
-            if not 0 <= now - onset <= 14:
-                continue
-            prev = next((s for s in reversed(frames) if s.at <= onset), None)
-            if (
-                prev is None
-                or onset - prev.at > 2.0
-                or any(s.at == prev.at for s in chosen)
+        limit = 6 if self._compact else 9
+        chosen: list[Scene] = []
+
+        def add(scene: Scene) -> None:
+            if len(chosen) < limit and all(
+                self._distance(scene, other) >= 0.018 for other in [frames[-1], *chosen]
             ):
-                continue
-            if len(chosen) >= 8:
-                chosen.pop(
-                    min(range(len(chosen)), key=lambda i: abs(chosen[i].at - prev.at))
-                )
-            chosen.append(prev)
-        for s in reversed(anchors):
-            if all(abs(s.at - c.at) >= 0.45 for c in chosen):
-                chosen.append(s)
-            if len(chosen) == 9:
+                chosen.append(scene)
+
+        # Reserve space for speech context and an older stage before sampling motion.
+        for onset in reversed(onsets[-3:]):
+            if 0 <= now - onset <= 14:
+                prev = next((s for s in reversed(frames) if s.at <= onset), None)
+                if prev and onset - prev.at <= 2:
+                    add(prev)
+        for anchor in reversed(anchors):
+            if now - anchor.at > 14:
+                add(anchor)
+                if any(c is anchor for c in chosen):
+                    break
+        for scene in reversed(frames[:-1]):
+            if len(chosen) == limit:
                 break
+            if now - scene.at >= 0.22 and all(
+                abs(c.at - scene.at) >= 0.54 for c in chosen
+            ):
+                add(scene)
+        for anchor in reversed(anchors):
+            add(anchor)
         return sorted(chosen, key=lambda s: s.at)
 
     def parts(self, now: float, onsets: Sequence[float] = ()) -> list[dict]:
         """Read-only previews precede the unmodified, separately encoded live view."""
-        frames = self.select(now, onsets)
         live = {
             "text": f"Live screen at {now:.2f}s. Use only this final image for coordinates."
         }
@@ -129,11 +141,22 @@ class ScreenTimeline:
                 + ". "
                 + live["text"]
             )
-        if not frames:
-            return [live]
+        with self._lock:
+            onset = max(audible, default=-math.inf)
+            changed = self._sent < self._changed <= now and now - self._changed <= 14
+            if not changed and onset <= self._heard:
+                return [live]
+            if not 0 <= now - self._last_capture <= 2:
+                return [live]
+            frames = self.select(now, audible)
+            self._heard = max(self._heard, onset)
+            if changed:
+                self._sent = self._changed
+            if not frames:
+                return [live]
         cols = min(3, math.ceil(math.sqrt(len(frames))))
         rows = math.ceil(len(frames) / cols)
-        cell_w, cell_h = 320, 180
+        cell_w, cell_h = (240, 135) if self._compact else (320, 180)
         sheet = Image.new("RGB", (cols * cell_w, rows * (cell_h + 22)), "#151820")
         draw = ImageDraw.Draw(sheet)
         try:
@@ -147,14 +170,15 @@ class ScreenTimeline:
             sheet.paste(tile, (x + (cell_w - tile.width) // 2, y + 22))
             draw.text((x + 5, y + 1), f"{s.at:.2f}s", fill="white", font=font)
         out = io.BytesIO()
-        sheet.save(out, format="JPEG", quality=76)
+        fmt = "WEBP" if self._compact else "JPEG"
+        sheet.save(out, format=fmt, quality=55 if self._compact else 76)
         return [
             {
                 "text": "Earlier screens in capture order, in seconds on the audio clock. Reference only."
             },
             {
                 "inlineData": {
-                    "mimeType": "image/jpeg",
+                    "mimeType": f"image/{fmt.lower()}",
                     "data": base64.b64encode(out.getvalue()).decode(),
                 }
             },
@@ -173,6 +197,8 @@ class AudioOnsets:
             raise ValueError("Invalid onset detector parameters")
         self.threshold = threshold
         self.quiet_s = quiet_s
+        self._origin: float | None = None
+        self._samples = 0
         self._last_sound = -math.inf
         self._times: deque[float] = deque(maxlen=24)
         self._lock = threading.Lock()
@@ -182,17 +208,23 @@ class AudioOnsets:
             raise ValueError("Expected a complete PCM16 block and a finite end time")
         samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32)
         with self._lock:
+            start = end_s - len(samples) / 16000
+            # Anchor to session time once. Only a substantial forward gap
+            # indicates a discontinuity in the otherwise contiguous PCM stream.
+            if self._origin is None:
+                self._origin = start
+            gap = start - (self._origin + self._samples / 16000)
+            if gap >= 0.38:
+                self._samples += round(gap * 16000)
             for i in range(0, len(samples), 320):
                 block = samples[i : i + 320]
-                at = end_s - (len(samples) - i) / 16000
-                if (
-                    at < self._last_sound
-                    or float(np.mean(block * block)) < self.threshold**2
-                ):
+                if float(np.mean(block * block)) < self.threshold**2:
                     continue
-                if at - self._last_sound >= self.quiet_s:
-                    self._times.append(max(0.0, at))
-                self._last_sound = at + len(block) / 16000
+                index = self._samples + i
+                if index - self._last_sound >= round(self.quiet_s * 16000):
+                    self._times.append(max(0.0, self._origin + index / 16000))
+                self._last_sound = index + len(block)
+            self._samples += len(samples)
 
     def recent(self) -> tuple[float, ...]:
         with self._lock:

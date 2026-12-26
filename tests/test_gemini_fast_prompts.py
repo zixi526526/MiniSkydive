@@ -60,3 +60,29 @@ def test_prompt_override_is_call_local(override):
     assert probe == [expected, *memory.messages_with_ephemeral_user("[probe]")[1:]]
     assert memory.system_prompt == "original"
     assert memory.messages() == before
+
+
+@pytest.mark.parametrize("allow_state", [False, True])
+def test_revision_check_is_independent_of_state(allow_state):
+    base = build_gemini_fast_system_prompt(allow_state=allow_state)
+    checked = build_gemini_fast_system_prompt(allow_state=allow_state, revision_checks=True)
+    assert checked.startswith(base)
+    assert ("# state:" in checked) is allow_state
+    assert "both its item and field" in checked and "both its item and field" not in base
+
+
+def test_isolated_host_capabilities_are_explicit():
+    for space in ("normalized", "pixel"):
+        default = build_gemini_fast_system_prompt(coord_space=space)
+        assert '"verb":"cue"' not in default and '"verb":"hold"' not in default
+        offered = build_gemini_fast_system_prompt(coord_space=space, visual_cue=True, timed_hold=True)
+        assert ('"verb":"cue"' in offered) == (space == "normalized")
+        assert '"verb":"hold"' in offered
+
+
+def test_opt_in_examples_parse_as_single_commands():
+    from skydive_agent.actions.parser import parse_action_line
+    text = build_gemini_fast_system_prompt(coord_space="normalized", visual_cue=True, timed_hold=True)
+    commands = [parse_action_line(t.partition("}")[0] + "}") for t in text.split("one JSON line ")[1:]]
+    assert [c.verb for c in commands] == ["cue", "hold"]
+    assert len(commands[0].args["bindings"]) == 1 and commands[1].args["ms"] == 250

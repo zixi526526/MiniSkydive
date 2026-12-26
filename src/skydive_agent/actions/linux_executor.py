@@ -23,7 +23,7 @@ import tempfile
 import time
 import webbrowser
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Awaitable, Callable
 
 from PIL import Image
 
@@ -678,6 +678,22 @@ class LinuxExecutor:
         if not self.drag_step_ms:
             self._pointer_sync(ops)
             return
+        if detect_linux_session_type() == "x11" and self._has_tool("xdotool"):
+            _, x, y = ops[0]
+            button = str(ops[1][1])
+            delay = self.drag_step_ms / 1000
+            args = ["xdotool", "mousemove", str(x), str(y), "mousedown", button]
+            for _, x, y in ops[2:-1]:
+                args.extend(["sleep", str(delay), "mousemove", str(x), str(y)])
+            args.extend(["sleep", str(delay), "mouseup", button])
+            try:
+                result = self._run_cmd(args, timeout=5 + delay * (len(ops) - 2))
+                if result.returncode:
+                    raise RuntimeError("xdotool drag failed")
+            except BaseException:
+                self._run_cmd(["xdotool", "mouseup", button])
+                raise
+            return
         try:
             self._pointer_sync(ops[:2])
             time.sleep(self.drag_step_ms / 1000)
@@ -686,6 +702,65 @@ class LinuxExecutor:
                 time.sleep(self.drag_step_ms / 1000)
         finally:
             self._pointer_sync([ops[-1]])
+
+    @staticmethod
+    async def _finish_input(operation: Callable[[], Any]) -> Any:
+        # A cancelled to_thread await leaves its worker running. Drain it so
+        # a late keydown cannot overtake keyup or the next action.
+        worker = asyncio.create_task(asyncio.to_thread(operation))
+        try:
+            return await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            while not worker.done():
+                try:
+                    await asyncio.shield(worker)
+                except (asyncio.CancelledError, Exception):
+                    continue
+            if not worker.cancelled():
+                worker.exception()
+            raise
+
+    async def hold_key(
+        self, key: str, duration_ms: int, active: Callable[[], Awaitable[bool]]
+    ) -> bool:
+        """Hold one unmodified X11 key while focused. Cancellation propagates after release."""
+        if (
+            not isinstance(key, str)
+            or not re.fullmatch(r"[a-z0-9]|left|right|up|down|space", key, re.I | re.ASCII)
+            or type(duration_ms) is not int
+            or not 50 <= duration_ms <= 1200
+            or detect_linux_session_type() != "x11"
+            or not self._has_tool("xdotool")
+        ):
+            return False
+        name = key.lower()
+        if name in ("left", "right", "up", "down"):
+            name = name.capitalize()
+
+        async def send(action: str) -> bool:
+            result = await self._finish_input(lambda: self._run_cmd(["xdotool", action, name]))
+            return result.returncode == 0
+
+        try:
+            if await active() is not True:
+                return False
+            try:
+                if not await send("keydown"):
+                    return False
+                loop = asyncio.get_running_loop()
+                deadline = loop.time() + duration_ms / 1000
+                while (remaining := deadline - loop.time()) > 0:
+                    if await asyncio.wait_for(active(), remaining) is not True:
+                        return False
+                    await asyncio.sleep(min(0.02, deadline - loop.time()))
+            finally:
+                try:
+                    released = await send("keyup")
+                except Exception:
+                    released = False
+            return released
+        except Exception:
+            return False
 
     def _type_text_sync(self, text: str) -> None:
         if not text:
@@ -863,7 +938,10 @@ class LinuxExecutor:
                     iy = int(round(y1 + (y2 - y1) * i / steps))
                     ops.append(("move_fast", ix, iy))
                 ops.append(("up", 1, 0))
-                await asyncio.to_thread(self._drag_sync, ops)
+                if self.drag_step_ms:
+                    await self._finish_input(lambda: self._drag_sync(ops))
+                else:
+                    await asyncio.to_thread(self._drag_sync, ops)
             elif v in ("stroke", "circle", "ellipse"):
                 if v == "stroke":
                     raw_pts = [self._map_xy(p[0], p[1], frame) for p in (a.get("points") or []) if len(p) >= 2]

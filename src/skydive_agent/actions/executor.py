@@ -222,8 +222,14 @@ class DryRunExecutor:
 
 
 class CallbackExecutor:
-    def __init__(self, fn: Callable[[ActionCommand, ScreenFrame | None], Awaitable[ActionResult]]):
+    def __init__(
+        self, fn: Callable[[ActionCommand, ScreenFrame | None], Awaitable[ActionResult]],
+        *, visual_cue: bool = False, timed_hold: bool = False,
+    ):
         self._fn = fn
+        # Only an isolated input host can advertise these optional capabilities.
+        self.visual_cue = visual_cue
+        self.timed_hold = timed_hold
 
     async def execute(self, cmd: ActionCommand, frame: ScreenFrame | None) -> ActionResult:
         return await self._fn(cmd, frame)

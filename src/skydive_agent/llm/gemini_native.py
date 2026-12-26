@@ -314,6 +314,7 @@ def _compact_fast_history(messages: list[dict[str, Any]], turns: int) -> list[di
     # boundaries, never quoted instructions inside recall or command output.
     users = []
     anchors: dict[str, int] = {}
+    planner_checks: list[int] = []
     for i in dialogue:
         if roles[i] == "tool":
             anchors["tool"] = i
@@ -329,7 +330,15 @@ def _compact_fast_history(messages: list[dict[str, Any]], turns: int) -> list[di
         ):
             users.clear()
             anchors.clear()
+            planner_checks.clear()
         users.append(i)
+        # strip_reflect_json_for_fast emits this exact pair. Never recover
+        # the original observation or promote an arbitrary action as a plan.
+        if text == "[PLANNER_CHECK]" and i + 1 < len(messages) and roles[i + 1] == "assistant":
+            reply = messages[i + 1].get("content")
+            if isinstance(reply, str) and re.fullmatch(r"# plan: [^\r\n]+", reply):
+                planner_checks.append(i)
+                anchors.pop("plan", None)
         if text.startswith("[ARCHIVED MEMORY SUMMARY"):
             anchors["summary"] = i
         if text.startswith("[MODE: LOW_THINK_REFLECT]"):
@@ -350,13 +359,19 @@ def _compact_fast_history(messages: list[dict[str, Any]], turns: int) -> list[di
     for i in anchors.values():
         keep.add(i)
         # Keep the planner response paired with its observation.
-        if roles[i] == "user":
+        if i in (anchors.get("reflection"), anchors.get("feedback"), anchors.get("summary")):
             for j in range(i + 1, len(messages)):
                 if roles[j] in ("system", "developer"):
                     continue
                 if roles[j] == "assistant":
                     keep.add(j)
                 break
+
+    if planner_checks:
+        for i in planner_checks[:-1]:
+            keep.difference_update((i, i + 1))
+        latest = planner_checks[-1]
+        keep.update((latest, latest + 1))
 
     # Only assistant observations from this task can outlive the action window.
     # Remove superseded notes even from exchanges retained for other reasons.
@@ -397,12 +412,33 @@ def _compact_fast_history(messages: list[dict[str, Any]], turns: int) -> list[di
             cleaned[i] = remaining if isinstance(content, list) else (remaining[0]["text"] if remaining else "")
 
     result = []
+    def remove_plan_echo(text: str, index: int) -> str:
+        if not text.startswith("[FAST]"):
+            return text
+        # Only remove a generated trailing echo of an actual preceding plan.
+        # The initial request and live user updates may contain literal "Plan:" lines.
+        previous = next((i for i in reversed(planner_checks) if i < index), None)
+        if previous is None:
+            return text
+        summary = messages[previous + 1]["content"].removeprefix("# plan: ")
+        return text.removesuffix("\nPlan: " + summary)
+
     for i in sorted(keep | cleaned.keys()):
         if i in cleaned and not cleaned[i]:
             continue
         msg = messages[i] if i in keep else {"role": "assistant"}
         content = cleaned.get(i, msg.get("content"))
         if i in cleaned:
+            msg = {**msg, "content": content}
+        if planner_checks and roles[i] == "user":
+            if isinstance(content, str):
+                content = remove_plan_echo(content, i)
+            elif isinstance(content, list):
+                content = [
+                    {**p, "text": remove_plan_echo(p["text"], i)}
+                    if isinstance(p, dict) and isinstance(p.get("text"), str) else p
+                    for p in content
+                ]
             msg = {**msg, "content": content}
         # Omission can merge previously separate user turns. Strip historical
         # images before translation, including already encoded native parts.
@@ -783,8 +819,8 @@ class GeminiNativeTransport:
             parts = contents[-1]["parts"]
             images = [i for i, part in enumerate(parts)
                       if part.get("inlineData", {}).get("mimeType", "").startswith("image/")]
-            if images:
-                parts[images[-1]:images[-1]] = self.fast_visual_context()
+            if len(images) == 1:
+                parts[images[0]:images[0]] = self.fast_visual_context()
 
         configured_tokens = (
             int(getattr(cfg, "reflect_max_tokens", 6144) or 6144)
@@ -906,6 +942,8 @@ class GeminiNativeTransport:
         hedge_delay_s = self.latency_window.hedge_delay_s(model, mode, override_ms=override_ms)
         base_timeout_s = float(getattr(cfg, "timeout_s", 60.0) or 60.0)
         attempt_timeout_s = self.latency_window.attempt_timeout_s(model, mode, base_timeout_s=base_timeout_s)
+        if not hedge_enabled and getattr(cfg, "gemini_retry_before_output", False):
+            attempt_timeout_s = base_timeout_s
 
         t0 = time.perf_counter()
         out_queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
@@ -1069,7 +1107,12 @@ class GeminiNativeTransport:
                     empty_result = (local_usage, local_finish_reason, "".join(local_reasoning))
                     if hedge_slot_open:
                         early_hedge_event.set()
-            except asyncio.CancelledError:
+            except asyncio.CancelledError as exc:
+                # An independently cancelled HTTP stream must not leave the
+                # consumer blocked or look like a retryable empty response.
+                if winner_id == attempt_id or (winner_id is None and not can_hedge):
+                    terminal_error_sent = True
+                    out_queue.put_nowait(("error", exc))
                 raise
             except _NonRetryableAttemptError as exc:
                 if first_error is None:
@@ -1212,6 +1255,7 @@ class GeminiNativeTransport:
         self.last_finish_reason = None
         self.last_reasoning_content = ""
 
+        retry = bool(getattr(cfg, "gemini_retry_before_output", False)) and not getattr(cfg, "gemini_hedge_enabled", True)
         for attempt in range(4):
             payload = self.build_payload(
                 messages,
@@ -1239,7 +1283,16 @@ class GeminiNativeTransport:
                         yield chunk
                 finally:
                     await gen.aclose()
+                if (retry and attempt < 3 and not yielded_any
+                        and self.last_finish_reason in (None, "", "STOP")):
+                    retry = False
+                    continue
                 return
+            except httpx.TransportError:
+                if not retry or yielded_any or attempt == 3:
+                    raise
+                retry = False
+                continue
             except _NonRetryableAttemptError as exc:
                 if not yielded_any and attempt < 3 and self._maybe_negotiate_400(
                     exc, payload, model=resolved_model, state=state

@@ -74,3 +74,12 @@ def test_local_sampling_speed():
     elapsed = perf_counter() - start
     print(f"{elapsed * 1000 / 300:.3f} ms/frame")
     assert elapsed < 3
+
+
+def test_score_tracks_suppressed_changes_and_resets():
+    detector = VisualTrigger(500, 500, 50)
+    for tick, level in enumerate([0, 128, 255]):
+        assert detector.update(Image.new("L", (100, 100), level), tick) == (tick == 1)
+        assert detector.score == pytest.approx(level / 255)
+    detector.reset()
+    assert detector.score == 0

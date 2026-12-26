@@ -36,6 +36,17 @@ def is_gemini_http_dialect(dialect: str | None) -> bool:
     return (dialect or "").strip().lower() in _GEMINI_HTTP_DIALECTS
 
 
+def uses_native_transport(cfg: LLMConfig) -> bool:
+    if not is_gemini_http(cfg):
+        return False
+    if is_gemini_native_dialect(cfg.dialect):
+        return True
+    mode = (cfg.gemini_http_transport or "openai_compat").strip().lower()
+    return mode == "native" or (mode == "auto" and (
+        is_official_gemini_http_url(cfg.base_url) or not sanitize_ascii_field(cfg.base_url)
+    ))
+
+
 def is_official_gemini_http_url(url: str | None) -> bool:
     """Return True strictly for official HTTPS `generativelanguage.googleapis.com` endpoints."""
     parsed = urlparse(sanitize_ascii_field(url))

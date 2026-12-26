@@ -180,3 +180,83 @@ def test_recent_note_replaces_old_note_without_losing_recent_action():
     wire = json.dumps(payload(messages, 8))
     assert wire.count("# state: current-note") == 1 and "old-note" not in wire
     assert "wait 123" in wire and "wait 100" in wire
+
+
+def test_stream_fast_action_retains_only_current_planner_summary():
+    import asyncio
+
+    import httpx
+
+    from skydive_agent.llm.client import UnifiedDualModeLLM
+
+    wire = []
+
+    def respond(request):
+        wire.append(request.content.decode())
+        candidate = {"content": {"parts": [{"text": "noop"}]}, "finishReason": "STOP"}
+        return httpx.Response(
+            200, text="data: " + json.dumps({"candidates": [candidate]}) + "\n\n",
+            headers={"content-type": "text/event-stream"},
+        )
+
+    def reflection(plan):
+        return [
+            msg("[MODE: LOW_THINK_REFLECT]\n[BASH TOOL RESULT]\nprivate-output", "user", "old-image"),
+            msg(json.dumps({"next_action_plan": plan, "reason": "private-json"}), "assistant"),
+        ]
+
+    async def run():
+        cfg = LLMConfig(
+            dialect="gemini", model="gemini-helium", base_url="https://offline.invalid/v1beta",
+            api_key_value="fixture", gemini_http_transport="native",
+            gemini_wire_cache_strategy="stateless_compact", gemini_fast_history_turns=3,
+            gemini_hedge_enabled=False,
+        )
+        messages = [
+            msg("[MODE: FAST_ACTION]\nUser request (text): keep-goal"),
+            msg("wait 901", "assistant"),
+            *reflection("obsolete-plan"),
+            msg("[FAST] s1\nLive stream updates:\n- keep-correction\nPlan: obsolete-plan"),
+            msg("click 902 903", "assistant"),
+            *reflection("current-{summary}"),
+        ]
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+            client = UnifiedDualModeLLM(cfg, http_client=http)
+            for n in (0, 5, 6):
+                if n == 5:
+                    for i in range(n):
+                        messages.extend([msg(f"[FAST] s{i}\nPlan: current-summary"), msg(f"wait {100+i}", "assistant")])
+                if n == 6:
+                    messages.append(msg("[MODE: FAST_ACTION]\nNew user request (voice): next-goal"))
+                request = messages + [msg("[FAST] s99")]
+                before = copy.deepcopy(request)
+                assert [v async for v in client.stream_fast_action(request)] == ["noop"]
+                assert request == before
+            await client.aclose()
+
+    asyncio.run(run())
+    early, compact, switched = wire
+    for body in (early, compact):
+        assert body.count("[PLANNER_CHECK]") == body.count("# plan: current-summary") == 1
+        assert body.count("current-summary") == 1
+        assert "keep-goal" in body and "keep-correction" in body
+        for token in ("obsolete-plan", "private-output", "private-json", "next_action_plan", "old-image"):
+            assert token not in body
+    assert "wait 102" in compact and "wait 104" in compact
+    for token in ("wait 901", "click 902", "wait 101"):
+        assert token not in compact
+    assert "next-goal" in switched
+    for token in ("keep-goal", "keep-correction", "current-summary", "[PLANNER_CHECK]", "wait 104"):
+        assert token not in switched
+
+
+def test_plan_echo_preserves_literal_request_and_unrelated_live_update():
+    messages = [
+        msg("[MODE: FAST_ACTION]\nUser request (text): keep\nPlan: literal"),
+        msg("[PLANNER_CHECK]"),
+        msg("# plan: current", "assistant"),
+        msg("[FAST] s3\nLive stream updates:\n- new\nPlan: user text\nPlan: current"),
+    ]
+    wire = json.dumps(payload(messages, 1))
+    assert "Plan: literal" in wire and "Plan: user text" in wire
+    assert "# plan: current" in wire and "Plan: current" not in wire

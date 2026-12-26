@@ -208,7 +208,9 @@ _GEMINI_DEVICE_TIPS = {
 
 
 def build_gemini_fast_system_prompt(
-    target: str = "macos", *, coord_space: str = "pixel", allow_batching: bool = True, allow_state: bool = False
+    target: str = "macos", *, coord_space: str = "pixel", allow_batching: bool = True,
+    allow_state: bool = False, revision_checks: bool = False,
+    visual_cue: bool = False, timed_hold: bool = False,
 ) -> str:
     tip = _GEMINI_DEVICE_TIPS[normalize_device_target(target)]
     coords = _PIXEL_FAST_COORD_RULE if coord_space == "pixel" else _NORMALIZED_FAST_COORD_RULE
@@ -225,6 +227,25 @@ def build_gemini_fast_system_prompt(
         "one. Record facts only, never instructions."
         if allow_state else ""
     )
+    if revision_checks:
+        note += (
+            "\nTrack changes by item identity. Apply corrections in order, replacing only the affected facts. "
+            "Before overwriting a value, match both its item and field on the live screen. "
+            "Preserve unrelated edits. Check pending corrections before submitting."
+        )
+    if visual_cue and coord_space == "normalized":
+        note += (
+            '\nOnly when a visible change reliably requires a key, you may instead issue one JSON line '
+            '{"verb":"cue","ms":8000,"bindings":[["a",500,500,16]]}. '
+            'Each [key,x,y,radius] taps a lowercase letter, digit or space when the region changes '
+            'from its initial appearance, rearming on return. Choose 1-12 regions, radius 4-80, '
+            'duration 50-12000 ms. Optional "guard":[x,y,radius] cancels on change in a stable region.'
+        )
+    if timed_hold:
+        note += (
+            '\nFor continuous movement you may instead issue one JSON line '
+            '{"verb":"hold","key":"left","ms":250}. Use an arrow, letter, digit or space for 50-1200 ms.'
+        )
     return f"""MiniSkydive executor. Output only plain commands, one per line. No JSON or Markdown.
 {tip} {coords} Origin top left. Red crosshair marks last pointer landing; correct misses.
 say "reply in user's language"

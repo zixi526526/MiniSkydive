@@ -237,14 +237,7 @@ class UnifiedDualModeLLM:
         return gemini_http.is_gemini_http(self.cfg)
 
     def _is_gemini_native(self) -> bool:
-        if not self._is_gemini_http():
-            return False
-        if gemini_http.is_gemini_native_dialect(self.cfg.dialect):
-            return True
-        mode = (getattr(self.cfg, "gemini_http_transport", "openai_compat") or "openai_compat").strip().lower()
-        return mode == "native" or (mode == "auto" and (
-            gemini_http.is_official_gemini_http_url(self.cfg.base_url) or not sanitize_ascii_field(self.cfg.base_url)
-        ))
+        return gemini_http.uses_native_transport(self.cfg)
 
     @property
     def manages_wire_images(self) -> bool:
