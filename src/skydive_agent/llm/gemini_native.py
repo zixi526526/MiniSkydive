@@ -746,6 +746,7 @@ class GeminiNativeTransport:
         self.last_hedged: bool = False
         self.last_hedge_won: bool = False
         self.fast_visual_context: Callable[[], list[dict[str, Any]]] | None = None
+        self.fast_audio_context: Callable[[bool], list[dict[str, Any]]] | None = None
         self.last_finish_reason: str | None = None
         self.last_reasoning_content: str = ""
 
@@ -815,12 +816,21 @@ class GeminiNativeTransport:
         )
 
         # Visual memory is session-local, opt-in, and never replaces the live image.
-        if mode == "fast" and self.fast_visual_context and contents and contents[-1]["role"] == "user":
+        if mode == "fast" and contents and contents[-1]["role"] == "user":
             parts = contents[-1]["parts"]
-            images = [i for i, part in enumerate(parts)
-                      if part.get("inlineData", {}).get("mimeType", "").startswith("image/")]
-            if len(images) == 1:
-                parts[images[0]:images[0]] = self.fast_visual_context()
+            has_preview = False
+            if self.fast_visual_context:
+                images = [i for i, part in enumerate(parts)
+                          if part.get("inlineData", {}).get("mimeType", "").startswith("image/")]
+                if len(images) == 1:
+                    reference = self.fast_visual_context()
+                    has_preview = any(
+                        p.get("inlineData", {}).get("mimeType", "").startswith("image/")
+                        for p in reference
+                    )
+                    parts[images[0]:images[0]] = reference
+            if self.fast_audio_context:
+                parts.extend(self.fast_audio_context(has_preview))
 
         configured_tokens = (
             int(getattr(cfg, "reflect_max_tokens", 6144) or 6144)

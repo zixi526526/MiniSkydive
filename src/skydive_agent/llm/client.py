@@ -128,6 +128,15 @@ class UnifiedDualModeLLM:
         """
         self._native_transport.fast_visual_context = provider
 
+    def set_fast_audio_context(self, provider: Callable[[bool], list[dict[str, Any]]] | None) -> None:
+        """Attach authorized audio to this native fast session only.
+
+        The argument indicates whether a visual history image was added. The
+        host owns capture, cursor advancement after first output, and teardown.
+        A child session does not inherit the callback.
+        """
+        self._native_transport.fast_audio_context = provider
+
     def _can_fallback(self) -> bool:
         fb_url = (self.cfg.fallback_base_url or "").strip().rstrip("/")
         return bool(fb_url) and not self._fallback_active and fb_url != self.cfg.base_url.rstrip("/")
@@ -634,6 +643,7 @@ class UnifiedDualModeLLM:
 
     async def aclose(self) -> None:
         self.set_fast_visual_context(None)
+        self.set_fast_audio_context(None)
         await self.release_remote_session()
         if self._owns_client:
             try:

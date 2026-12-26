@@ -35,3 +35,13 @@ def context_offset(pcm: bytes | bytearray, consumed: int) -> int:
     if not len(pauses):
         return start
     return min(default, consumed - (count - int(pauses[-1]) - 21 + 7) * frame)
+
+
+def window_offset(
+    pcm: bytes | bytearray, consumed: int, *, continuous: bool, paired: bool
+) -> int:
+    """Pair recent sound with visual history without truncating unread audio."""
+    if consumed < 0 or consumed > len(pcm) or consumed % 2 or len(pcm) % 2:
+        raise ValueError("Invalid PCM cursor or incomplete samples")
+    start = context_offset(pcm, consumed) if continuous else max(0, consumed - 12000)
+    return min(start, max(0, len(pcm) - 8 * 32000)) if paired else start
