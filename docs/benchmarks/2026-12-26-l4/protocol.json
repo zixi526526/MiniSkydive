@@ -1,0 +1,62 @@
+{
+  "revision": "ef5e9f7cb0c168e3f12508328ff8eb1b88286414",
+  "arena_tree": "56687971fdb2d9ebcf65506eb7c41e93190bb91a",
+  "agent_tree": "3e046b36e7ec5d2521ee68262b3a3bcdfc6a0163",
+  "image": "sha256:c2876c543f92242fc533c8c9c9989e30b1be58e1b28e04f9adb460fd669960eb",
+  "model": "gemini-helium",
+  "lang": "zh",
+  "level": 4,
+  "role": "agent",
+  "mode": "single",
+  "seed": "live-01",
+  "cups": {
+    "mode": "drill",
+    "rounds": 5,
+    "max": 600,
+    "seed": "A1-official-v1"
+  },
+  "size": [
+    1366,
+    768
+  ],
+  "request_limit": 180,
+  "batch_limit": 800,
+  "step_limit": 128,
+  "timeout_s": 20,
+  "renderer": "mesa-no-composite",
+  "audio": "fast-all",
+  "hedge": false,
+  "fast_media": "MEDIUM",
+  "wire_cache": "stateless_compact",
+  "stage_limit": 300,
+  "launch_limit": 40,
+  "order": [
+    "A1",
+    "D2",
+    "B1",
+    "A2",
+    "B2",
+    "B3",
+    "C1",
+    "C2",
+    "D1",
+    "E1",
+    "E2",
+    "E3",
+    "E4"
+  ],
+  "runner": {
+    "Dockerfile": "372ca3f906895c86faa43c0c179cede6a93ddb687a03c657b00f4d1ebf1ed12a",
+    "bench/contract.py": "2bf2ae194193e86fa0f27517f3f46b11c4acf1367e30ed49663258063d6cb2e4",
+    "bench/entry": "70a0f9e4f4688389fdd584ecf49ee69add5fb906fd5a04a7989481eb0003ccdc",
+    "bench/export_check.py": "69ee25ae262050f524c15cab3ecb3bee0dec546760bb57ebfb3d71a295fb9b6e",
+    "bench/main.py": "bc3cecbd081ed31555e754cb7f814fe1bdcc84b45dc565af97eadfc9ac8473f8",
+    "bench/preflight.py": "e30d9e9bb027f60754074951611530e1cfd8347a69ed56d9d5cbb4c8481f52b6",
+    "bench/probes.py": "5b63e1e4b9f1df5cf7ccb8f9442a4bf79a2a5a56e1c1c47cccdc65fcf7c1c401",
+    "bench/render.py": "0f578dad96dd733ba1d46677f9213338630730f3f6e5430a11691e20f497f44b",
+    "bench/sound.py": "ca76e5f832a2b3a820fc60b3283bc5cf6804d8f98cdbf74894284accf7822dba",
+    "bench/test_audio.py": "de1144b9f62eb43adfefa8e0370dd67f6ff35cc3b831e4f520b04cd0645609b1",
+    "bench/test_contract.py": "9906428db3d6b5aed22d58a827334b453c5ec034b297d8ed22104ff84a23947c",
+    "run": "b64d775e45420cc824322fd06367969ee9aaecea78c1c9cd75ba54e6cc1d2052"
+  }
+}

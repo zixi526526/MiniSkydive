@@ -1,13 +1,14 @@
 # Gemini HTTP 架构与需求
 
-本页是 MiniSkydive Fork 的 Gemini HTTP 文档入口。实现基线为 `8fe0711`，决策更新于 2026-12-26。适用范围是通过 HTTP 驱动桌面任务的 Agent。Gemini Live 的实时音视频会话单独维护。
+本页是 MiniSkydive Fork 的 Gemini HTTP 文档入口。Gemini HTTP 的实现版本为 `8fe0711`。2026-12-26 的正式回归使用 `ef5e9f7`，两者的 Agent 与题库源码一致。适用范围是通过 HTTP 驱动桌面任务的 Agent。Gemini Live 的实时音视频会话单独维护。
 
 **下一阶段优先优化纯 `gemini-helium`。** 快速执行和反思继续分工，两者先使用同一模型。保留 Flash 快速执行作为低延迟对照。旧称“省配额版”的双模型方案在本文档中按配置称为 **A-900**。目前没有证据表明它消耗的 API 配额更少或账单更低。
 
 | 想了解的问题 | 阅读入口 |
 | --- | --- |
 | 为什么优先做单模型，调价后如何比较？ | [ADR 002 · 模型选型](adr/002-single-vs-dual-model.md) |
-| 四轮实测能说明什么，如何复测？ | [实机基准与计费口径](BENCHMARK.md) |
+| L4 成绩、API 用量与 Windows 历史数据在哪里？ | [实机基准与计费口径](BENCHMARK.md) |
+| 怎样复测 13 题并区分环境故障与真实零分？ | [GCP L4 环境与复测步骤](benchmarks/2026-12-26-l4/README.md) |
 | 下一步做什么，何时重新选型？ | [研发路线](ROADMAP.md) |
 | 如何接入 Gemini 并隔离凭据？ | [ADR 001 · 原生 REST](adr/001-gemini-native-rest.md) |
 | 截图缓存和 API 输入折扣有什么区别？ | [ADR 003 · 上下文缓存](adr/003-context-caching.md) |
@@ -31,7 +32,9 @@
 
 ## 模型与配置边界
 
-在桌面设置中选 Gemini HTTP 后，[配置预设](../src/skydive_agent/config.py) 使用原生 REST、`stateless_compact`、快速阶段 MEDIUM 图像分辨率和 900 ms 快速请求对冲延迟。历史测试的 LOW、50 ms 属于实验参数。本文记录研发优先级，未变更运行时默认值。
+在桌面设置中选 Gemini HTTP 后，[配置预设](../src/skydive_agent/config.py) 使用原生 REST、`stateless_compact`、快速阶段 MEDIUM 图像分辨率和 900 ms 快速请求对冲延迟。历史测试的 LOW、50 ms 属于实验参数。
+
+**测试配置与桌面预设有差异。** [L4 基线](BENCHMARK.md)显式关闭对冲，每题启用独立的音频回采，只有快速请求附带有声片段。音频桥接与成绩导出由外部 v3 运行器完成。选用桌面预设不会自动启用这套测试流程。
 
 下表只列出 Gemini HTTP 下的 `[llm]` 模型字段。[快速模型选择逻辑](../src/skydive_agent/llm/gemini_http.py) 在 `fast_model` 为空时沿用 `model`。对冲开关与模型选择相互独立。
 
