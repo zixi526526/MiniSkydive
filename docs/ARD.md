@@ -34,13 +34,13 @@
 
 在桌面设置中选 Gemini HTTP 后，[配置预设](../src/skydive_agent/config.py) 使用原生 REST、`stateless_compact`、快速阶段 MEDIUM 图像分辨率和 900 ms 快速请求对冲延迟。历史测试的 LOW、50 ms 属于实验参数。
 
-**测试配置与桌面预设有差异。** [L4 基线](BENCHMARK.md)显式关闭对冲，每题启用独立的音频回采，只有快速请求附带有声片段。音频桥接与成绩导出由外部 v3 运行器完成。选用桌面预设不会自动启用这套测试流程。
+**测试配置与桌面预设有差异。** [L4 基线](BENCHMARK.md)显式关闭对冲，每题启用独立的音频回采，只有快速请求附带有声片段。音频桥接与成绩导出由冻结的实验运行器完成。选用桌面预设不会自动启用这套测试流程。
 
 下表只列出 Gemini HTTP 下的 `[llm]` 模型字段。[快速模型选择逻辑](../src/skydive_agent/llm/gemini_http.py) 在 `fast_model` 为空时沿用 `model`。对冲开关与模型选择相互独立。
 
 | 用途 | `model`（反思） | `fast_model`（执行） |
 | --- | --- | --- |
-| 下一阶段主线 | `gemini-helium` | `""` |
+| 当前 HTTP 对照 | `gemini-helium` | `""` |
 | 仅替换执行模型的受控对照 | `gemini-helium` | `gemini-3.6-flash` |
 | 复现历史 A 组 | `gemini-4-helium` | `gemini-3.6-flash` |
 

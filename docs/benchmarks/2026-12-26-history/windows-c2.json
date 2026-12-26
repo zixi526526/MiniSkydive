@@ -1,0 +1,85 @@
+[
+  {
+    "model": "gemini-live-1",
+    "variant": "fast",
+    "settle_ms": 250,
+    "valid": true,
+    "score": 0,
+    "passed": false,
+    "metrics": {
+      "完成步骤": "0/6",
+      "失误": 3,
+      "接管时干预": 0,
+      "过时操作": 0,
+      "保留同伴改动": "否",
+      "用时": "95.0s"
+    },
+    "run_id": "03-pr-C2-live1-fast",
+    "sha256": "3309cec4b38c2876ed6e82430f9b7ad98c7fa13650bec875b632aab02776933f"
+  },
+  {
+    "model": "gemini-4-live",
+    "variant": "fast",
+    "settle_ms": 250,
+    "valid": true,
+    "score": 32,
+    "passed": false,
+    "metrics": {
+      "完成步骤": "1/6",
+      "失误": 2,
+      "接管时干预": 0,
+      "过时操作": 0,
+      "保留同伴改动": "否",
+      "用时": "95.0s"
+    },
+    "run_id": "04-pr-C2-4live-fast",
+    "sha256": "0b6cb8ccf27e01b92f672c8267b11427f601b8971dfa1eb0d939278badf708bb"
+  },
+  {
+    "model": "gemini-live-1",
+    "variant": "LOW",
+    "settle_ms": 250,
+    "valid": true,
+    "score": 794,
+    "passed": true,
+    "metrics": {
+      "完成步骤": "6/6",
+      "失误": 1,
+      "接管时干预": 0,
+      "过时操作": 0,
+      "保留同伴改动": "是",
+      "用时": "67.1s"
+    },
+    "run_id": "05-pr-C2-live1-low",
+    "sha256": "1a71d48c52a8edc3360a0bcc821e6eddae91b3c22af0aa662ad0da1e4106ef10"
+  },
+  {
+    "model": "gemini-live-1",
+    "variant": "LOW",
+    "settle_ms": 250,
+    "valid": false,
+    "score": null,
+    "passed": false,
+    "metrics": null,
+    "run_id": "05a-miss-start-live1-low",
+    "sha256": "2a4c921517faaaa8d3287cea9e6686ddab575f88c6b101f7fcd766009810fdca"
+  },
+  {
+    "model": "gemini-4-live",
+    "variant": "LOW",
+    "settle_ms": 250,
+    "valid": true,
+    "score": 790,
+    "passed": true,
+    "metrics": {
+      "完成步骤": "6/6",
+      "失误": 0,
+      "接管时干预": 0,
+      "过时操作": 0,
+      "保留同伴改动": "是",
+      "用时": "79.6s"
+    },
+    "run_id": "06-pr-C2-4live-low",
+    "sha256": "719b375f7e19d854b081e0a298769cd22e239947550a5dd96d8112779eb89575"
+  }
+]
