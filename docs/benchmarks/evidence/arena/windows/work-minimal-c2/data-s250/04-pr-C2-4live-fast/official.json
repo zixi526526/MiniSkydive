@@ -1,0 +1,277 @@
+{
+  "version": "0.5",
+  "edition": "classic",
+  "id": "studio",
+  "lang": "zh",
+  "role": "agent",
+  "nickname": "",
+  "level": 2,
+  "mode": "single",
+  "seed": "live-01",
+  "streak": 0,
+  "key": "[\"studio\",\"zh\",2,\"single\",\"live-01\",0]-size2",
+  "score": 32,
+  "metrics": {
+    "完成步骤": "1/6",
+    "失误": 2,
+    "接管时干预": 0,
+    "过时操作": 0,
+    "保留同伴改动": "否",
+    "用时": "95.0s"
+  },
+  "pass": false,
+  "voided": false,
+  "date": "2026-12-25T06:52:41.791Z",
+  "ms": 96214,
+  "events": [
+    {
+      "ms": 521,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_bg",
+        "durationMs": 1732,
+        "trimMs": 0,
+        "audioTime": 0.352,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 521,
+      "type": "step",
+      "data": {
+        "i": 0,
+        "v": "studio_s_bg"
+      }
+    },
+    {
+      "ms": 4603,
+      "type": "pointerdown",
+      "data": {
+        "x": 92,
+        "y": 68
+      }
+    },
+    {
+      "ms": 4604,
+      "type": "pointerup",
+      "data": {
+        "x": 92,
+        "y": 68
+      }
+    },
+    {
+      "ms": 5912,
+      "type": "pass",
+      "data": {
+        "v": "studio_s_bg",
+        "beforeSize": 3,
+        "afterSize": 3
+      }
+    },
+    {
+      "ms": 5927,
+      "type": "pointerdown",
+      "data": {
+        "x": 786,
+        "y": 346
+      }
+    },
+    {
+      "ms": 5928,
+      "type": "pointerup",
+      "data": {
+        "x": 786,
+        "y": 346
+      }
+    },
+    {
+      "ms": 6521,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_orbUL",
+        "durationMs": 1493,
+        "trimMs": 0,
+        "audioTime": 6.352,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 6521,
+      "type": "step",
+      "data": {
+        "i": 1,
+        "v": "studio_s_orbUL"
+      }
+    },
+    {
+      "ms": 10027,
+      "type": "pointerdown",
+      "data": {
+        "x": 478,
+        "y": 281
+      }
+    },
+    {
+      "ms": 10042,
+      "type": "pointermove",
+      "data": {
+        "x": 457,
+        "y": 266
+      }
+    },
+    {
+      "ms": 10059,
+      "type": "pointermove",
+      "data": {
+        "x": 447,
+        "y": 259
+      }
+    },
+    {
+      "ms": 10076,
+      "type": "pointermove",
+      "data": {
+        "x": 427,
+        "y": 244
+      }
+    },
+    {
+      "ms": 10092,
+      "type": "pointermove",
+      "data": {
+        "x": 406,
+        "y": 230
+      }
+    },
+    {
+      "ms": 10109,
+      "type": "pointermove",
+      "data": {
+        "x": 396,
+        "y": 222
+      }
+    },
+    {
+      "ms": 10126,
+      "type": "pointermove",
+      "data": {
+        "x": 375,
+        "y": 208
+      }
+    },
+    {
+      "ms": 10142,
+      "type": "pointermove",
+      "data": {
+        "x": 365,
+        "y": 201
+      }
+    },
+    {
+      "ms": 10159,
+      "type": "pointermove",
+      "data": {
+        "x": 345,
+        "y": 185
+      }
+    },
+    {
+      "ms": 10175,
+      "type": "pointermove",
+      "data": {
+        "x": 335,
+        "y": 178
+      }
+    },
+    {
+      "ms": 10176,
+      "type": "drag",
+      "data": {
+        "k": "orb",
+        "x": 0.08,
+        "y": 0.41
+      }
+    },
+    {
+      "ms": 10176,
+      "type": "pointerup",
+      "data": {
+        "x": 335,
+        "y": 178
+      }
+    },
+    {
+      "ms": 11371,
+      "type": "miss",
+      "data": {
+        "v": "studio_s_orbUL",
+        "S": {
+          "bg": 0,
+          "ox": 0.07918552036199092,
+          "oy": 0.4126495726495727,
+          "os": 2,
+          "tx": 0.5,
+          "ty": 0.45,
+          "mount": false,
+          "stars": false,
+          "birds": false
+        }
+      }
+    },
+    {
+      "ms": 11371,
+      "type": "pointerdown",
+      "data": {
+        "x": 786,
+        "y": 346
+      }
+    },
+    {
+      "ms": 11371,
+      "type": "pointerup",
+      "data": {
+        "x": 786,
+        "y": 346
+      }
+    },
+    {
+      "ms": 32035,
+      "type": "miss",
+      "data": {
+        "v": "studio_s_orbUL",
+        "S": {
+          "bg": 0,
+          "ox": 0.07918552036199092,
+          "oy": 0.4126495726495727,
+          "os": 2,
+          "tx": 0.5,
+          "ty": 0.45,
+          "mount": false,
+          "stars": false,
+          "birds": false
+        }
+      }
+    },
+    {
+      "ms": 32035,
+      "type": "pointerdown",
+      "data": {
+        "x": 786,
+        "y": 346
+      }
+    },
+    {
+      "ms": 32035,
+      "type": "pointerup",
+      "data": {
+        "x": 786,
+        "y": 346
+      }
+    },
+    {
+      "ms": 95013,
+      "type": "timeout",
+      "data": {}
+    }
+  ]
+}

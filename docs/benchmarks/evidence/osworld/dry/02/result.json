@@ -1,0 +1,46 @@
+{
+ "idx": 2,
+ "trial": "dry",
+ "category": "gimp",
+ "id": "72f83cdc-bf76-4531-9a1b-eb893a13f8aa",
+ "instruction": "Please rotate my figure to mirror it horizontally.",
+ "start": "2026-12-26T08:07:57+00:00",
+ "phase": "scored",
+ "config_sha256": "b3f7039c63442b729006f49d642972fe630bcd7f416ee0b248185e63413e377c",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.0,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "759b8087bba3a2eb4cac9c2700ba00bdb45031a5757dd7314be27b5a69e95ae1"
+ },
+ "setup_s": 4.39,
+ "env_steps": 0,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "ee9d23b3ad26e56d819b8adc9a1dd219f35b7acc345849f915136df71113f061"
+ },
+ "score": 0.0,
+ "status": "scored",
+ "elapsed_s": 37.47,
+ "end": "2026-12-26T08:08:41+00:00"
+}

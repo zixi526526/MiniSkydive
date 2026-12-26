@@ -1,0 +1,146 @@
+{
+ "idx": 15,
+ "trial": "base",
+ "category": "libreoffice_writer",
+ "id": "4bcb1253-a636-4df4-8cb0-a35c04dfef31",
+ "instruction": "Export the current document into PDF, keep the file name",
+ "start": "2026-12-26T08:03:26+00:00",
+ "phase": "scored",
+ "config_sha256": "d4db8ac40c0080e3a24150bc5cac670f6fe1a99458fe62434c3ce3ad815de0b7",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.72,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "8d64ac0d97946f634a17034ae13cf4ca8d32c0e80931806f3635a9e2274b99c8"
+ },
+ "setup_s": 4.6,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.443,
+   "images": 1,
+   "bytes": 112999,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1694,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 1756,
+    "thoughtsTokenCount": 53
+   },
+   "first_ms": 1803
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 3.256,
+   "images": 1,
+   "bytes": 74128,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1732,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1820,
+    "thoughtsTokenCount": 78
+   },
+   "first_ms": 1638
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 6.35,
+   "images": 1,
+   "bytes": 102511,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1773,
+    "candidatesTokenCount": 7,
+    "totalTokenCount": 1812,
+    "thoughtsTokenCount": 32
+   },
+   "first_ms": 1913
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 9.141,
+   "images": 1,
+   "bytes": 113354,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1808,
+    "candidatesTokenCount": 22,
+    "totalTokenCount": 1927,
+    "thoughtsTokenCount": 97
+   },
+   "first_ms": 1970
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.027,
+   "verb": "click",
+   "turn": 1,
+   "args": {
+    "x": 120,
+    "y": 99
+   },
+   "ok": true,
+   "duration_ms": 506
+  },
+  {
+   "at": 4.881,
+   "verb": "click",
+   "turn": 2,
+   "args": {
+    "x": 808,
+    "y": 151
+   },
+   "ok": true,
+   "duration_ms": 611
+  }
+ ],
+ "errors": [],
+ "captures": [
+  149,
+  127,
+  210,
+  203,
+  133,
+  145
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 4,
+ "turns": 4,
+ "agent_s": 11.036,
+ "env_steps": 2,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "f3b0e07bfc9fe65598d9f155c4152a66d9c6f38790f884b128799f1e8d52e80a"
+ },
+ "score": 0.9977414640627076,
+ "status": "scored",
+ "elapsed_s": 82.67,
+ "end": "2026-12-26T08:04:56+00:00"
+}

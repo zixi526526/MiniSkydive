@@ -1,0 +1,112 @@
+{
+  "osworld_commit": "61d031b59b60e8fa350181fbcb522d116552a789",
+  "manifest": "evaluation_examples/test_nogdrive.json",
+  "manifest_sha256": "9270c11fe809eb4c4e35a78a47cdb50717ea76557c1b9164c183e8e8b8d9ce91",
+  "official_cache": "https://huggingface.co/datasets/xlangai/ubuntu_osworld_file_cache",
+  "entries": 34,
+  "unique_urls": 29,
+  "verified_assets": 34,
+  "checked": "2026-12-26",
+  "configs": [
+    {
+      "id": "2ad9387a-65d8-4e33-ad5b-7580065a27ca",
+      "config": "evaluation_examples/examples/chrome/2ad9387a-65d8-4e33-ad5b-7580065a27ca.json",
+      "sha256": "4ddb526e5f3b9efa72a01e3ccae86ee4d698f480e4a526f9dfde85fd9499559c"
+    },
+    {
+      "id": "72f83cdc-bf76-4531-9a1b-eb893a13f8aa",
+      "config": "evaluation_examples/examples/gimp/72f83cdc-bf76-4531-9a1b-eb893a13f8aa.json",
+      "sha256": "b3f7039c63442b729006f49d642972fe630bcd7f416ee0b248185e63413e377c"
+    },
+    {
+      "id": "51b11269-2ca8-4b2a-9163-f21758420e78",
+      "config": "evaluation_examples/examples/libreoffice_calc/51b11269-2ca8-4b2a-9163-f21758420e78.json",
+      "sha256": "4339f8f3beeddc6763983b6cc5b4122692aa2b9f312ee56420e00a27ff7b4817"
+    },
+    {
+      "id": "73c99fb9-f828-43ce-b87a-01dc07faa224",
+      "config": "evaluation_examples/examples/libreoffice_impress/73c99fb9-f828-43ce-b87a-01dc07faa224.json",
+      "sha256": "4e39170594bf42539c8d98c7b7172bebded1f411565f99720184dc79cba1ef22"
+    },
+    {
+      "id": "0810415c-bde4-4443-9047-d5f70165a697",
+      "config": "evaluation_examples/examples/libreoffice_writer/0810415c-bde4-4443-9047-d5f70165a697.json",
+      "sha256": "25b48b75bbe896e3b50f5304c831ff8c768ddf6057c4cca2f1901ba1ad6a4e3d"
+    },
+    {
+      "id": "bb83cab4-e5c7-42c7-a67b-e46068032b86",
+      "config": "evaluation_examples/examples/multi_apps/bb83cab4-e5c7-42c7-a67b-e46068032b86.json",
+      "sha256": "b9c47a918d8731545e7571ff1aa6dd15971eae389dbf7414452a89532513f2aa"
+    },
+    {
+      "id": "e0df059f-28a6-4169-924f-b9623e7184cc",
+      "config": "evaluation_examples/examples/os/e0df059f-28a6-4169-924f-b9623e7184cc.json",
+      "sha256": "041668121ea9101d0a5cf6df5aae0693a3e7e60370b493c963a9740482f53afd"
+    },
+    {
+      "id": "dd84e895-72fd-4023-a336-97689ded257c",
+      "config": "evaluation_examples/examples/thunderbird/dd84e895-72fd-4023-a336-97689ded257c.json",
+      "sha256": "88a5c44fad7d9c439380b911f49a65b5f2d028d7c85a9f3a5b8f16f4e4edefe8"
+    },
+    {
+      "id": "8ba5ae7a-5ae5-4eab-9fcc-5dd4fe3abf89",
+      "config": "evaluation_examples/examples/vlc/8ba5ae7a-5ae5-4eab-9fcc-5dd4fe3abf89.json",
+      "sha256": "c748047afac228978e7d4549977a85c26ac2532d9ad356c9c72cdb8924fe082c"
+    },
+    {
+      "id": "0ed39f63-6049-43d4-ba4d-5fa2fe04a951",
+      "config": "evaluation_examples/examples/vs_code/0ed39f63-6049-43d4-ba4d-5fa2fe04a951.json",
+      "sha256": "ba53fb30a0d1064b46a68babbad9b082bb79b7228788c4643fca828c17c075ff"
+    },
+    {
+      "id": "af630914-714e-4a24-a7bb-f9af687d3b91",
+      "config": "evaluation_examples/examples/chrome/af630914-714e-4a24-a7bb-f9af687d3b91.json",
+      "sha256": "b14f96a7d44b66676aa036fce440ec00fa84b1a11d7d2b27ffb5cd503c70de58"
+    },
+    {
+      "id": "b148e375-fe0b-4bec-90e7-38632b0d73c2",
+      "config": "evaluation_examples/examples/gimp/b148e375-fe0b-4bec-90e7-38632b0d73c2.json",
+      "sha256": "204e5aaebe999a587e757983ef4eba09548946bd5c22c51d9456392b47bb77bb"
+    },
+    {
+      "id": "eb03d19a-b88d-4de4-8a64-ca0ac66f426b",
+      "config": "evaluation_examples/examples/libreoffice_calc/eb03d19a-b88d-4de4-8a64-ca0ac66f426b.json",
+      "sha256": "15b4cf5355477ef70a9820073627fa920807d360bfcbd2a396e4dc243c199cae"
+    },
+    {
+      "id": "5c1a6c3d-c1b3-47cb-9b01-8d1b7544ffa1",
+      "config": "evaluation_examples/examples/libreoffice_impress/5c1a6c3d-c1b3-47cb-9b01-8d1b7544ffa1.json",
+      "sha256": "58e5e9e08fae018726719b51de8c317d855a1172dd8f38daf47b2385b81aa395"
+    },
+    {
+      "id": "4bcb1253-a636-4df4-8cb0-a35c04dfef31",
+      "config": "evaluation_examples/examples/libreoffice_writer/4bcb1253-a636-4df4-8cb0-a35c04dfef31.json",
+      "sha256": "d4db8ac40c0080e3a24150bc5cac670f6fe1a99458fe62434c3ce3ad815de0b7"
+    },
+    {
+      "id": "227d2f97-562b-4ccb-ae47-a5ec9e142fbb",
+      "config": "evaluation_examples/examples/multi_apps/227d2f97-562b-4ccb-ae47-a5ec9e142fbb.json",
+      "sha256": "227b0aa19cb5001b2fa5bfbd1cd25f078b3309da43fee11d1f52def842b06054"
+    },
+    {
+      "id": "23393935-50c7-4a86-aeea-2b78fd089c5c",
+      "config": "evaluation_examples/examples/os/23393935-50c7-4a86-aeea-2b78fd089c5c.json",
+      "sha256": "1c6daee8603768544df20e471d43c6628ce3bbc794257355facc3ae2a8c608e7"
+    },
+    {
+      "id": "a10b69e1-6034-4a2b-93e1-571d45194f75",
+      "config": "evaluation_examples/examples/thunderbird/a10b69e1-6034-4a2b-93e1-571d45194f75.json",
+      "sha256": "55ba72bff154a1192339c038a37887dfeeb78829e72c9c1867c07cb91bfa2b02"
+    },
+    {
+      "id": "215dfd39-f493-4bc3-a027-8a97d72c61bf",
+      "config": "evaluation_examples/examples/vlc/215dfd39-f493-4bc3-a027-8a97d72c61bf.json",
+      "sha256": "c6c65aef0c54fa36eef8b5dd3e93bb32fcb31c35e9b1c7bcef63a808018e8bde"
+    },
+    {
+      "id": "70745df8-f2f5-42bd-8074-fbc10334fcc5",
+      "config": "evaluation_examples/examples/vs_code/70745df8-f2f5-42bd-8074-fbc10334fcc5.json",
+      "sha256": "b72f12162cd55412acbe0d103956d0cafa92f203ec7772a44f19b0287e3be449"
+    }
+  ]
+}

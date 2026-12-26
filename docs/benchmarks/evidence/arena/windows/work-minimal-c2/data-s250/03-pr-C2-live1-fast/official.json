@@ -1,0 +1,205 @@
+{
+  "version": "0.5",
+  "edition": "classic",
+  "id": "studio",
+  "lang": "zh",
+  "role": "agent",
+  "nickname": "",
+  "level": 2,
+  "mode": "single",
+  "seed": "live-01",
+  "streak": 0,
+  "key": "[\"studio\",\"zh\",2,\"single\",\"live-01\",0]-size2",
+  "score": 0,
+  "metrics": {
+    "完成步骤": "0/6",
+    "失误": 3,
+    "接管时干预": 0,
+    "过时操作": 0,
+    "保留同伴改动": "否",
+    "用时": "95.0s"
+  },
+  "pass": false,
+  "voided": false,
+  "date": "2026-12-25T06:50:13.981Z",
+  "ms": 96204,
+  "events": [
+    {
+      "ms": 517,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_bg",
+        "durationMs": 1732,
+        "trimMs": 0,
+        "audioTime": 0.18133333333333335,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 517,
+      "type": "step",
+      "data": {
+        "i": 0,
+        "v": "studio_s_bg"
+      }
+    },
+    {
+      "ms": 4402,
+      "type": "pointerdown",
+      "data": {
+        "x": 45,
+        "y": 43
+      }
+    },
+    {
+      "ms": 4402,
+      "type": "pointerup",
+      "data": {
+        "x": 45,
+        "y": 43
+      }
+    },
+    {
+      "ms": 5435,
+      "type": "miss",
+      "data": {
+        "v": "studio_s_bg",
+        "S": {
+          "bg": 1,
+          "ox": 0.5,
+          "oy": 0.64,
+          "os": 2,
+          "tx": 0.5,
+          "ty": 0.45,
+          "mount": false,
+          "stars": false,
+          "birds": false
+        }
+      }
+    },
+    {
+      "ms": 5435,
+      "type": "pointerdown",
+      "data": {
+        "x": 814,
+        "y": 346
+      }
+    },
+    {
+      "ms": 5435,
+      "type": "pointerup",
+      "data": {
+        "x": 814,
+        "y": 346
+      }
+    },
+    {
+      "ms": 8959,
+      "type": "miss",
+      "data": {
+        "v": "studio_s_bg",
+        "S": {
+          "bg": 1,
+          "ox": 0.5,
+          "oy": 0.64,
+          "os": 2,
+          "tx": 0.5,
+          "ty": 0.45,
+          "mount": false,
+          "stars": false,
+          "birds": false
+        }
+      }
+    },
+    {
+      "ms": 8959,
+      "type": "pointerdown",
+      "data": {
+        "x": 814,
+        "y": 346
+      }
+    },
+    {
+      "ms": 8959,
+      "type": "pointerup",
+      "data": {
+        "x": 814,
+        "y": 346
+      }
+    },
+    {
+      "ms": 15533,
+      "type": "pointerdown",
+      "data": {
+        "x": 163,
+        "y": 43
+      }
+    },
+    {
+      "ms": 15533,
+      "type": "pointerup",
+      "data": {
+        "x": 163,
+        "y": 43
+      }
+    },
+    {
+      "ms": 18398,
+      "type": "miss",
+      "data": {
+        "v": "studio_s_bg",
+        "S": {
+          "bg": 1,
+          "ox": 0.5,
+          "oy": 0.64,
+          "os": 2,
+          "tx": 0.5,
+          "ty": 0.45,
+          "mount": false,
+          "stars": false,
+          "birds": false
+        }
+      }
+    },
+    {
+      "ms": 18398,
+      "type": "pointerdown",
+      "data": {
+        "x": 731,
+        "y": 346
+      }
+    },
+    {
+      "ms": 18398,
+      "type": "pointerup",
+      "data": {
+        "x": 731,
+        "y": 346
+      }
+    },
+    {
+      "ms": 19003,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_orbUL",
+        "durationMs": 1493,
+        "trimMs": 0,
+        "audioTime": 18.661333333333335,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 19003,
+      "type": "step",
+      "data": {
+        "i": 1,
+        "v": "studio_s_orbUL"
+      }
+    },
+    {
+      "ms": 95003,
+      "type": "timeout",
+      "data": {}
+    }
+  ]
+}

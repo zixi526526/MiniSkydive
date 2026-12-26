@@ -1,0 +1,231 @@
+{
+ "idx": 11,
+ "trial": "base",
+ "category": "chrome",
+ "id": "af630914-714e-4a24-a7bb-f9af687d3b91",
+ "instruction": "My grandmother has been using the Chrome lately and told me that the font size is way too small for her poor eyesight. Could you set the default font size to the largest for her?",
+ "start": "2026-12-26T08:00:24+00:00",
+ "phase": "scored",
+ "config_sha256": "b14f96a7d44b66676aa036fce440ec00fa84b1a11d7d2b27ffb5cd503c70de58",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.82,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "2ecf563fa2ae537c1141b0fd83f2a87255d81838be5b653d89a6e00c964964d3"
+ },
+ "setup_s": 3.35,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.396,
+   "images": 1,
+   "bytes": 35429,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1721,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 1862,
+    "thoughtsTokenCount": 132
+   },
+   "first_ms": 2403
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 4.277,
+   "images": 1,
+   "bytes": 44980,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1759,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 1809,
+    "thoughtsTokenCount": 41
+   },
+   "first_ms": 1502
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 6.884,
+   "images": 1,
+   "bytes": 36645,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1798,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 1826,
+    "thoughtsTokenCount": 19
+   },
+   "first_ms": 10048
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 18.526,
+   "images": 1,
+   "bytes": 47624,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1837,
+    "candidatesTokenCount": 3,
+    "totalTokenCount": 1866,
+    "thoughtsTokenCount": 26
+   },
+   "first_ms": 1463
+  },
+  {
+   "turn": 5,
+   "stage": "fast",
+   "at": 21.092,
+   "images": 1,
+   "bytes": 69913,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1864,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1954,
+    "thoughtsTokenCount": 80
+   },
+   "first_ms": 1722
+  },
+  {
+   "turn": 6,
+   "stage": "fast",
+   "at": 23.891,
+   "images": 1,
+   "bytes": 76791,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1922,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1969,
+    "thoughtsTokenCount": 37
+   },
+   "first_ms": 1545
+  },
+  {
+   "turn": 7,
+   "stage": "fast",
+   "at": 26.521,
+   "images": 1,
+   "bytes": 74145,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1979,
+    "candidatesTokenCount": 19,
+    "totalTokenCount": 2030,
+    "thoughtsTokenCount": 32
+   },
+   "first_ms": 1639
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.598,
+   "verb": "type",
+   "turn": 1,
+   "chars": 28,
+   "ok": true,
+   "duration_ms": 955
+  },
+  {
+   "at": 5.698,
+   "verb": "click",
+   "turn": 2,
+   "args": {
+    "x": 300,
+    "y": 82
+   },
+   "ok": true,
+   "duration_ms": 502
+  },
+  {
+   "at": 16.875,
+   "verb": "type",
+   "turn": 3,
+   "chars": 28,
+   "ok": true,
+   "duration_ms": 955
+  },
+  {
+   "at": 19.898,
+   "verb": "press",
+   "turn": 4,
+   "args": {
+    "keys": [
+     "return"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 498
+  },
+  {
+   "at": 22.697,
+   "verb": "click",
+   "turn": 5,
+   "args": {
+    "x": 630,
+    "y": 767
+   },
+   "ok": true,
+   "duration_ms": 489
+  },
+  {
+   "at": 25.324,
+   "verb": "click",
+   "turn": 6,
+   "args": {
+    "x": 630,
+    "y": 884
+   },
+   "ok": true,
+   "duration_ms": 492
+  }
+ ],
+ "errors": [],
+ "captures": [
+  125,
+  140,
+  116,
+  121,
+  117,
+  115,
+  114
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 7,
+ "turns": 7,
+ "agent_s": 28.06,
+ "env_steps": 6,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "918da053f0d863c6c0e027ee05420da44fb5d5690c4f99a1699f2dfa4a1f055f"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 56.54,
+ "end": "2026-12-26T08:01:28+00:00"
+}

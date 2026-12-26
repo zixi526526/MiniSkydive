@@ -1,0 +1,46 @@
+{
+ "idx": 4,
+ "trial": "dry",
+ "category": "libreoffice_impress",
+ "id": "73c99fb9-f828-43ce-b87a-01dc07faa224",
+ "instruction": "Add \"Page 1\" into the content textbox on Slide 2.",
+ "start": "2026-12-26T08:08:48+00:00",
+ "phase": "scored",
+ "config_sha256": "4e39170594bf42539c8d98c7b7172bebded1f411565f99720184dc79cba1ef22",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.64,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "4fa7a58f1b4749b33af929fc6b8a074b3dd1597471c1388280e6ff791b96fed1"
+ },
+ "setup_s": 4.54,
+ "env_steps": 0,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "4fa7a58f1b4749b33af929fc6b8a074b3dd1597471c1388280e6ff791b96fed1"
+ },
+ "score": 0.0,
+ "status": "scored",
+ "elapsed_s": 28.13,
+ "end": "2026-12-26T08:09:23+00:00"
+}

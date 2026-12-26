@@ -1,0 +1,46 @@
+{
+ "idx": 1,
+ "trial": "dry",
+ "category": "chrome",
+ "id": "2ad9387a-65d8-4e33-ad5b-7580065a27ca",
+ "instruction": "Can you make a new folder for me on the bookmarks bar in my internet browser? Let's call it 'Favorites.'",
+ "start": "2026-12-26T08:07:57+00:00",
+ "phase": "scored",
+ "config_sha256": "4ddb526e5f3b9efa72a01e3ccae86ee4d698f480e4a526f9dfde85fd9499559c",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.53,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "62bd4299765d2946722f701e4b6a63c76b055ccdb87d84876b5b7c9b6842f614"
+ },
+ "setup_s": 3.53,
+ "env_steps": 0,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "76b72e82ac9d016990143c56ab8d621ca7a48733075bb989ccff2136127bec09"
+ },
+ "score": 0.0,
+ "status": "scored",
+ "elapsed_s": 28.39,
+ "end": "2026-12-26T08:08:33+00:00"
+}

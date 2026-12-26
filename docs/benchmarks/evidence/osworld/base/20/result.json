@@ -1,0 +1,260 @@
+{
+ "idx": 20,
+ "trial": "base",
+ "category": "vs_code",
+ "id": "70745df8-f2f5-42bd-8074-fbc10334fcc5",
+ "instruction": "Please help me open the autosave feature of VS Code and delay AutoSave operations for 500 milliseconds in the VS Code setting.",
+ "start": "2026-12-26T08:06:23+00:00",
+ "phase": "scored",
+ "config_sha256": "b72f12162cd55412acbe0d103956d0cafa92f203ec7772a44f19b0287e3be449",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.97,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "768179291af592148dc8ba09e2ab5ca8c55eeea127bafb26bdc97c7697b0a91b"
+ },
+ "setup_s": 3.41,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.51,
+   "images": 1,
+   "bytes": 58425,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1711,
+    "candidatesTokenCount": 4,
+    "totalTokenCount": 1838,
+    "thoughtsTokenCount": 123
+   },
+   "first_ms": 2702
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 4.234,
+   "images": 1,
+   "bytes": 82736,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1739,
+    "candidatesTokenCount": 6,
+    "totalTokenCount": 1777,
+    "thoughtsTokenCount": 32
+   },
+   "first_ms": 1983
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 7.489,
+   "images": 1,
+   "bytes": 95029,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1772,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1860,
+    "thoughtsTokenCount": 78
+   },
+   "first_ms": 1789
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 10.586,
+   "images": 1,
+   "bytes": 109659,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1830,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1877,
+    "thoughtsTokenCount": 37
+   },
+   "first_ms": 2403
+  },
+  {
+   "turn": 5,
+   "stage": "fast",
+   "at": 14.138,
+   "images": 1,
+   "bytes": 109509,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1887,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1971,
+    "thoughtsTokenCount": 74
+   },
+   "first_ms": 2055
+  },
+  {
+   "turn": 6,
+   "stage": "fast",
+   "at": 17.307,
+   "images": 1,
+   "bytes": 112559,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1944,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1987,
+    "thoughtsTokenCount": 38
+   },
+   "first_ms": 4387
+  },
+  {
+   "turn": 7,
+   "stage": "fast",
+   "at": 22.782,
+   "images": 1,
+   "bytes": 97230,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1974,
+    "candidatesTokenCount": 7,
+    "totalTokenCount": 1981
+   },
+   "first_ms": 1854
+  },
+  {
+   "turn": 8,
+   "stage": "fast",
+   "at": 25.799,
+   "images": 1,
+   "bytes": 97147,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2009,
+    "candidatesTokenCount": 26,
+    "totalTokenCount": 2077,
+    "thoughtsTokenCount": 42
+   },
+   "first_ms": 1955
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.987,
+   "verb": "hotkey",
+   "turn": 1,
+   "args": {
+    "keys": [
+     "ctrl",
+     ","
+    ]
+   },
+   "ok": true,
+   "duration_ms": 517
+  },
+  {
+   "at": 6.12,
+   "verb": "type",
+   "turn": 2,
+   "chars": 9,
+   "ok": true,
+   "duration_ms": 646
+  },
+  {
+   "at": 9.155,
+   "verb": "click",
+   "turn": 3,
+   "args": {
+    "x": 490,
+    "y": 275
+   },
+   "ok": true,
+   "duration_ms": 660
+  },
+  {
+   "at": 12.863,
+   "verb": "click",
+   "turn": 4,
+   "args": {
+    "x": 490,
+    "y": 318
+   },
+   "ok": true,
+   "duration_ms": 522
+  },
+  {
+   "at": 16.066,
+   "verb": "click",
+   "turn": 5,
+   "args": {
+    "x": 450,
+    "y": 372
+   },
+   "ok": true,
+   "duration_ms": 516
+  },
+  {
+   "at": 21.59,
+   "verb": "hotkey",
+   "turn": 6,
+   "args": {
+    "keys": [
+     "ctrl",
+     "a"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 492
+  },
+  {
+   "at": 24.558,
+   "verb": "type",
+   "turn": 7,
+   "chars": 3,
+   "ok": true,
+   "duration_ms": 539
+  }
+ ],
+ "errors": [],
+ "captures": [
+  161,
+  140,
+  130,
+  168,
+  147,
+  131,
+  116,
+  118
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 8,
+ "turns": 8,
+ "agent_s": 27.632,
+ "env_steps": 7,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "2fe98b05aac90213e667abf86de59a06b67fdee02ad5371321361f1b1a15e0da"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 53.03,
+ "end": "2026-12-26T08:07:23+00:00"
+}

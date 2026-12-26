@@ -1,0 +1,263 @@
+{
+ "idx": 9,
+ "trial": "base",
+ "category": "vlc",
+ "id": "8ba5ae7a-5ae5-4eab-9fcc-5dd4fe3abf89",
+ "instruction": "Help me modify the folder used to store my recordings to Desktop",
+ "start": "2026-12-26T07:59:14+00:00",
+ "phase": "scored",
+ "config_sha256": "c748047afac228978e7d4549977a85c26ac2532d9ad356c9c72cdb8924fe082c",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 21.11,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "c3ed3f4bfa2555ff3d8e906a50e597956f328e40d113d23d48689119c477a9ba"
+ },
+ "setup_s": 4.45,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 1.111,
+   "images": 1,
+   "bytes": 49515,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1697,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1780,
+    "thoughtsTokenCount": 73
+   },
+   "first_ms": 1951
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 5.443,
+   "images": 1,
+   "bytes": 58970,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1737,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1794,
+    "thoughtsTokenCount": 47
+   },
+   "first_ms": 1924
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 9.54,
+   "images": 1,
+   "bytes": 81489,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1778,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1853,
+    "thoughtsTokenCount": 65
+   },
+   "first_ms": 1716
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 13.226,
+   "images": 1,
+   "bytes": 72608,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1819,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1891,
+    "thoughtsTokenCount": 62
+   },
+   "first_ms": 1677
+  },
+  {
+   "turn": 5,
+   "stage": "fast",
+   "at": 17.005,
+   "images": 1,
+   "bytes": 90551,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1860,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1913,
+    "thoughtsTokenCount": 43
+   },
+   "first_ms": 1698
+  },
+  {
+   "turn": 6,
+   "stage": "fast",
+   "at": 20.781,
+   "images": 1,
+   "bytes": 86418,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1901,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1955,
+    "thoughtsTokenCount": 44
+   },
+   "first_ms": 1570
+  },
+  {
+   "turn": 7,
+   "stage": "fast",
+   "at": 24.293,
+   "images": 1,
+   "bytes": 74737,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1942,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1998,
+    "thoughtsTokenCount": 46
+   },
+   "first_ms": 1774
+  },
+  {
+   "turn": 8,
+   "stage": "fast",
+   "at": 28.249,
+   "images": 1,
+   "bytes": 50552,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1983,
+    "candidatesTokenCount": 14,
+    "totalTokenCount": 2052,
+    "thoughtsTokenCount": 55
+   },
+   "first_ms": 1998
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.967,
+   "verb": "click",
+   "turn": 1,
+   "args": {
+    "x": 493,
+    "y": 344
+   },
+   "ok": true,
+   "duration_ms": 1037
+  },
+  {
+   "at": 7.224,
+   "verb": "click",
+   "turn": 2,
+   "args": {
+    "x": 520,
+    "y": 560
+   },
+   "ok": true,
+   "duration_ms": 1078
+  },
+  {
+   "at": 11.096,
+   "verb": "click",
+   "turn": 3,
+   "args": {
+    "x": 509,
+    "y": 253
+   },
+   "ok": true,
+   "duration_ms": 923
+  },
+  {
+   "at": 14.895,
+   "verb": "click",
+   "turn": 4,
+   "args": {
+    "x": 656,
+    "y": 652
+   },
+   "ok": true,
+   "duration_ms": 961
+  },
+  {
+   "at": 18.701,
+   "verb": "click",
+   "turn": 5,
+   "args": {
+    "x": 430,
+    "y": 350
+   },
+   "ok": true,
+   "duration_ms": 913
+  },
+  {
+   "at": 22.228,
+   "verb": "click",
+   "turn": 6,
+   "args": {
+    "x": 648,
+    "y": 616
+   },
+   "ok": true,
+   "duration_ms": 909
+  },
+  {
+   "at": 25.973,
+   "verb": "click",
+   "turn": 7,
+   "args": {
+    "x": 630,
+    "y": 835
+   },
+   "ok": true,
+   "duration_ms": 1013
+  }
+ ],
+ "errors": [],
+ "captures": [
+  787,
+  680,
+  587,
+  599,
+  547,
+  564,
+  556,
+  668
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 8,
+ "turns": 8,
+ "agent_s": 30.147,
+ "env_steps": 7,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "88cf7aebc0e99869cebbb6a64d762c4c9d6ed5efc9f5f2c09a1abd06faf1698d"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 57.5,
+ "end": "2026-12-26T08:00:18+00:00"
+}

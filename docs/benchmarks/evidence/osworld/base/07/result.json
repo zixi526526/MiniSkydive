@@ -1,0 +1,181 @@
+{
+ "idx": 7,
+ "trial": "base",
+ "category": "os",
+ "id": "e0df059f-28a6-4169-924f-b9623e7184cc",
+ "instruction": "I have a directory named \"todo_list_Jan_1\". Can you help me change its name into \"todo_list_Jan_2\"?",
+ "start": "2026-12-26T07:58:13+00:00",
+ "phase": "scored",
+ "config_sha256": "041668121ea9101d0a5cf6df5aae0693a3e7e60370b493c963a9740482f53afd",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.5,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "0127ccb5f9cb642bc3c8c9fb60a09e894a647020de8fc794aea90ded1e812979"
+ },
+ "setup_s": 4.67,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 1.068,
+   "images": 1,
+   "bytes": 46026,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1714,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1823,
+    "thoughtsTokenCount": 99
+   },
+   "first_ms": 1970
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 5.554,
+   "images": 1,
+   "bytes": 51160,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1771,
+    "candidatesTokenCount": 4,
+    "totalTokenCount": 1803,
+    "thoughtsTokenCount": 28
+   },
+   "first_ms": 1598
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 9.767,
+   "images": 1,
+   "bytes": 49345,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1799,
+    "candidatesTokenCount": 11,
+    "totalTokenCount": 1871,
+    "thoughtsTokenCount": 61
+   },
+   "first_ms": 2064
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 14.449,
+   "images": 1,
+   "bytes": 49858,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1842,
+    "candidatesTokenCount": 3,
+    "totalTokenCount": 1893,
+    "thoughtsTokenCount": 48
+   },
+   "first_ms": 1950
+  },
+  {
+   "turn": 5,
+   "stage": "fast",
+   "at": 18.774,
+   "images": 1,
+   "bytes": 52651,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1869,
+    "candidatesTokenCount": 28,
+    "totalTokenCount": 1919,
+    "thoughtsTokenCount": 22
+   },
+   "first_ms": 1533
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.844,
+   "verb": "click",
+   "turn": 1,
+   "args": {
+    "x": 965,
+    "y": 825
+   },
+   "ok": true,
+   "duration_ms": 1242
+  },
+  {
+   "at": 7.051,
+   "verb": "press",
+   "turn": 2,
+   "args": {
+    "keys": [
+     "f2"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 1226
+  },
+  {
+   "at": 11.677,
+   "verb": "type",
+   "turn": 3,
+   "chars": 15,
+   "ok": true,
+   "duration_ms": 1417
+  },
+  {
+   "at": 16.29,
+   "verb": "press",
+   "turn": 4,
+   "args": {
+    "keys": [
+     "return"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 1150
+  }
+ ],
+ "errors": [],
+ "captures": [
+  760,
+  854,
+  873,
+  748,
+  736
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 5,
+ "turns": 5,
+ "agent_s": 20.285,
+ "env_steps": 4,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "c7ba4869f9f0e61c08f9ded45e23394d2190b6f511c3c141822dff278e97e8b6"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 47.13,
+ "end": "2026-12-26T07:59:08+00:00"
+}

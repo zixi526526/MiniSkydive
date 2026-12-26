@@ -1,0 +1,152 @@
+{
+ "idx": 4,
+ "trial": "base",
+ "category": "libreoffice_impress",
+ "id": "73c99fb9-f828-43ce-b87a-01dc07faa224",
+ "instruction": "Add \"Page 1\" into the content textbox on Slide 2.",
+ "start": "2026-12-26T07:55:45+00:00",
+ "phase": "scored",
+ "config_sha256": "4e39170594bf42539c8d98c7b7172bebded1f411565f99720184dc79cba1ef22",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.65,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "b3088ffe8902e3441b858c099db6e69f4bc44da89a2f3de477e92d39cfcddfe3"
+ },
+ "setup_s": 5.64,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.471,
+   "images": 1,
+   "bytes": 111766,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1700,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 1775,
+    "thoughtsTokenCount": 66
+   },
+   "first_ms": 1962
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 3.457,
+   "images": 1,
+   "bytes": 93231,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1738,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1787,
+    "thoughtsTokenCount": 39
+   },
+   "first_ms": 1599
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 6.287,
+   "images": 1,
+   "bytes": 86666,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1779,
+    "candidatesTokenCount": 7,
+    "totalTokenCount": 1813,
+    "thoughtsTokenCount": 27
+   },
+   "first_ms": 1673
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 9.223,
+   "images": 1,
+   "bytes": 88589,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1814,
+    "candidatesTokenCount": 18,
+    "totalTokenCount": 1880,
+    "thoughtsTokenCount": 48
+   },
+   "first_ms": 1813
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.209,
+   "verb": "click",
+   "turn": 1,
+   "args": {
+    "x": 90,
+    "y": 360
+   },
+   "ok": true,
+   "duration_ms": 516
+  },
+  {
+   "at": 4.971,
+   "verb": "click",
+   "turn": 2,
+   "args": {
+    "x": 280,
+    "y": 425
+   },
+   "ok": true,
+   "duration_ms": 561
+  },
+  {
+   "at": 7.859,
+   "verb": "type",
+   "turn": 3,
+   "chars": 6,
+   "ok": true,
+   "duration_ms": 630
+  }
+ ],
+ "errors": [],
+ "captures": [
+  171,
+  126,
+  157,
+  134
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 4,
+ "turns": 4,
+ "agent_s": 11.02,
+ "env_steps": 3,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "813e49a73fdb39db3f443206b2a8d3f0a9716eb0f0aa56600592c4ea597546cc"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 40.28,
+ "end": "2026-12-26T07:56:33+00:00"
+}

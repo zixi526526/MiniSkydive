@@ -1,0 +1,259 @@
+{
+ "idx": 1,
+ "trial": "base",
+ "category": "chrome",
+ "id": "2ad9387a-65d8-4e33-ad5b-7580065a27ca",
+ "instruction": "Can you make a new folder for me on the bookmarks bar in my internet browser? Let's call it 'Favorites.'",
+ "start": "2026-12-26T07:54:32+00:00",
+ "phase": "scored",
+ "config_sha256": "4ddb526e5f3b9efa72a01e3ccae86ee4d698f480e4a526f9dfde85fd9499559c",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 21.7,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "1bdeda1f2500d69b57a5375d135803b271c965e51fd2838125a18115552c2f4f"
+ },
+ "setup_s": 3.31,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.485,
+   "images": 1,
+   "bytes": 35379,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1709,
+    "candidatesTokenCount": 7,
+    "totalTokenCount": 1773,
+    "thoughtsTokenCount": 57
+   },
+   "first_ms": 1785
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 3.216,
+   "images": 1,
+   "bytes": 45314,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1743,
+    "candidatesTokenCount": 12,
+    "totalTokenCount": 1801,
+    "thoughtsTokenCount": 46
+   },
+   "first_ms": 1714
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 6.245,
+   "images": 1,
+   "bytes": 48341,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1788,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1798
+   },
+   "first_ms": 1325
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 8.871,
+   "images": 1,
+   "bytes": 38024,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1829,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1834
+   },
+   "first_ms": 1288
+  },
+  {
+   "turn": 5,
+   "stage": "fast",
+   "at": 11.426,
+   "images": 1,
+   "bytes": 37757,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1860,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1890,
+    "thoughtsTokenCount": 25
+   },
+   "first_ms": 1363
+  },
+  {
+   "turn": 6,
+   "stage": "fast",
+   "at": 13.91,
+   "images": 1,
+   "bytes": 38098,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1891,
+    "candidatesTokenCount": 4,
+    "totalTokenCount": 1918,
+    "thoughtsTokenCount": 23
+   },
+   "first_ms": 1255
+  },
+  {
+   "turn": 7,
+   "stage": "fast",
+   "at": 16.339,
+   "images": 1,
+   "bytes": 38165,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1920,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1966,
+    "thoughtsTokenCount": 36
+   },
+   "first_ms": 1626
+  },
+  {
+   "turn": 8,
+   "stage": "fast",
+   "at": 19.064,
+   "images": 1,
+   "bytes": 43020,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1961,
+    "candidatesTokenCount": 19,
+    "totalTokenCount": 2001,
+    "thoughtsTokenCount": 21
+   },
+   "first_ms": 1628
+  }
+ ],
+ "actions": [
+  {
+   "at": 1.996,
+   "verb": "hotkey",
+   "turn": 1,
+   "args": {
+    "keys": [
+     "ctrl",
+     "shift",
+     "b"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 522
+  },
+  {
+   "at": 4.858,
+   "verb": "right_click",
+   "turn": 2,
+   "args": {
+    "x": 200,
+    "y": 118
+   },
+   "ok": true,
+   "duration_ms": 616
+  },
+  {
+   "at": 7.45,
+   "verb": "click",
+   "turn": 3,
+   "args": {
+    "x": 250,
+    "y": 492
+   },
+   "ok": true,
+   "duration_ms": 675
+  },
+  {
+   "at": 10.036,
+   "verb": "type",
+   "turn": 4,
+   "chars": 9,
+   "ok": true,
+   "duration_ms": 661
+  },
+  {
+   "at": 12.676,
+   "verb": "type",
+   "turn": 5,
+   "chars": 1,
+   "ok": true,
+   "duration_ms": 516
+  },
+  {
+   "at": 15.117,
+   "verb": "press",
+   "turn": 6,
+   "args": {
+    "keys": [
+     "backspace"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 512
+  },
+  {
+   "at": 17.864,
+   "verb": "click",
+   "turn": 7,
+   "args": {
+    "x": 661,
+    "y": 591
+   },
+   "ok": true,
+   "duration_ms": 517
+  }
+ ],
+ "errors": [],
+ "captures": [
+  119,
+  117,
+  169,
+  155,
+  155,
+  139,
+  129,
+  111
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 8,
+ "turns": 8,
+ "agent_s": 20.634,
+ "env_steps": 7,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "62486cc15c2443bbcb215168fd3b8d1a6df3ded73fdaa0967085961b8de40f1c"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 49.95,
+ "end": "2026-12-26T07:55:30+00:00"
+}

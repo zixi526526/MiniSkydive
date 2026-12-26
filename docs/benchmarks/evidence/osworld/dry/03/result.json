@@ -1,0 +1,46 @@
+{
+ "idx": 3,
+ "trial": "dry",
+ "category": "libreoffice_calc",
+ "id": "51b11269-2ca8-4b2a-9163-f21758420e78",
+ "instruction": "Could you help me to sort the records accoring to the amounts ascendingly?",
+ "start": "2026-12-26T08:08:47+00:00",
+ "phase": "scored",
+ "config_sha256": "4339f8f3beeddc6763983b6cc5b4122692aa2b9f312ee56420e00a27ff7b4817",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 19.93,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "5dfc89d3c2bd5f45bf4f3f859e93337c32f954a25c4a6b203b805eeae9c83c5d"
+ },
+ "setup_s": 4.56,
+ "env_steps": 0,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "5dfc89d3c2bd5f45bf4f3f859e93337c32f954a25c4a6b203b805eeae9c83c5d"
+ },
+ "score": 0.0,
+ "status": "scored",
+ "elapsed_s": 26.93,
+ "end": "2026-12-26T08:09:21+00:00"
+}

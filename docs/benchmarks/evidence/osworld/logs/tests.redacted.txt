@@ -1,0 +1,18 @@
+........................................................................ [ 15%]
+........................................................................ [ 31%]
+........................................................................ [ 47%]
+........................................................................ [ 63%]
+.s...................................................................... [ 79%]
+.....................................s...................s.............. [ 95%]
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+tests/test_api_and_session.py:8
+  <workspace>/tests/test_api_and_session.py:8: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+tests/test_windows_ui_redesign.py::test_i18n_key_parity_and_resolution
+  <workspace>/windows/ui_i18n.py:290: DeprecationWarning: 'locale.getdefaultlocale' is deprecated and slated for removal in Python 3.15. Use setlocale(), getencoding() and getlocale() instead.
+    loc = locale.getdefaultlocale()[0] or ""  # noqa: UP028
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+450 passed, 3 skipped, 2 warnings in 48.28s

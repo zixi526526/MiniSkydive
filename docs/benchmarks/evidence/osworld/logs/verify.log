@@ -1,0 +1,1 @@
+{'count': 20, 'passed': 18, 'avg': 0.9498870732031354, 'first': '2026-12-26T07:54:32+00:00', 'end': '2026-12-26T08:07:49+00:00', 'calls': 152, 'measured': 152, 'usd': 0.520686, 'false_completion': [6, 15], 'median_boot': 20.685, 'median_action_count': 7.0}

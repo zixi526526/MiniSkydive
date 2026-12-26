@@ -2,6 +2,8 @@
 
 2026-12-26 · **测试已暂停。** 以纯 Helium HTTP 的 OSWorld-Verified 20 题作为静态桌面基线。未启动 117 题办公专项或 360 题全套。保留现有产品默认设置。历史实验与扩测设想均不自动执行。
 
+**[公开原始记录与来源核验](evidence/README.md)** · [20 份作答](evidence/osworld/base/) · [6 份空操作对照](evidence/osworld/dry/) · [Arena 逐局数据](evidence/arena/)
+
 ## 静态桌面基线
 
 | 查阅内容 | 证据 |
@@ -41,7 +43,7 @@
 
 ## 私有原件与校验
 
-Git 只保存报告、题单、工具和脱敏数据。开发机原始档案位于本次检出同级的 `results/`。下列路径以该目录为根。
+Git 保存报告、题单、工具及通过复核的原始记录。完整私有归档仍单独保管。开发机原始档案位于本次检出同级的 `results/`。下列路径以该目录为根。
 
 - `osworld-static20-20261226/` 保存桌面基线。按 `summary.csv` 中的 idx 找到 `runs/base/01/` 至 `runs/base/20/`。每题含 `result.json`、`initial.jpg`、`final.jpg`。对照在 `runs/dry/`。第 8 题原始异常保留在 `runs/base/08/result.json`，补判记录在 `regrade.json`。私有文档和 SQLite 文件在 `cache/`。
 - `gcp-live-l4-20261226/`、`gcp-en-l4-cycle2-20261226/`、`gcp-l4-opt10-20261226/`、`gcp-clean-l4-20261226/` 分别为 Live 对照、英文优化、中文优化、中文基线。更早的初测与诊断也已列入[清单指纹](archives.sha256)。

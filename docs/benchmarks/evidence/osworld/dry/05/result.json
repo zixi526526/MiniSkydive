@@ -1,0 +1,46 @@
+{
+ "idx": 5,
+ "trial": "dry",
+ "category": "libreoffice_writer",
+ "id": "0810415c-bde4-4443-9047-d5f70165a697",
+ "instruction": "Make the line spacing of first two paragraph into double line spacing",
+ "start": "2026-12-26T08:09:29+00:00",
+ "phase": "scored",
+ "config_sha256": "25b48b75bbe896e3b50f5304c831ff8c768ddf6057c4cca2f1901ba1ad6a4e3d",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.06,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "041f8400dddaaec833dc4a15832138ff918fbb8b5b6cec40ab378defb3d499a5"
+ },
+ "setup_s": 5.32,
+ "env_steps": 0,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "041f8400dddaaec833dc4a15832138ff918fbb8b5b6cec40ab378defb3d499a5"
+ },
+ "score": 0.0,
+ "status": "scored",
+ "elapsed_s": 28.1,
+ "end": "2026-12-26T08:10:04+00:00"
+}

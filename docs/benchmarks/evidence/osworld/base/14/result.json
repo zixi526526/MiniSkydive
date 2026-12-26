@@ -1,0 +1,485 @@
+{
+ "idx": 14,
+ "trial": "base",
+ "category": "libreoffice_impress",
+ "id": "5c1a6c3d-c1b3-47cb-9b01-8d1b7544ffa1",
+ "instruction": "Bold the text on slide 1. Make the title of size 44pt and underline it on slide 1.",
+ "start": "2026-12-26T08:01:36+00:00",
+ "phase": "scored",
+ "config_sha256": "58e5e9e08fae018726719b51de8c317d855a1172dd8f38daf47b2385b81aa395",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.75,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "ee0c3113e2c920526ec50d616db06ebbf4b42993e97d5128ff37404752038342"
+ },
+ "setup_s": 5.86,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.561,
+   "images": 1,
+   "bytes": 121301,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1708,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1851,
+    "thoughtsTokenCount": 133
+   },
+   "first_ms": 8966
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 10.991,
+   "images": 1,
+   "bytes": 121396,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1748,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1848,
+    "thoughtsTokenCount": 95
+   },
+   "first_ms": 2872
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 15.317,
+   "images": 1,
+   "bytes": 123775,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1779,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1949,
+    "thoughtsTokenCount": 160
+   },
+   "first_ms": 2179
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 18.847,
+   "images": 1,
+   "bytes": 130117,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1837,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 2084,
+    "thoughtsTokenCount": 237
+   },
+   "first_ms": 2541
+  },
+  {
+   "turn": 5,
+   "stage": "fast",
+   "at": 22.723,
+   "images": 1,
+   "bytes": 130839,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1894,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1950,
+    "thoughtsTokenCount": 46
+   },
+   "first_ms": 2114
+  },
+  {
+   "turn": 6,
+   "stage": "fast",
+   "at": 26.179,
+   "images": 1,
+   "bytes": 130393,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1951,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1985,
+    "thoughtsTokenCount": 29
+   },
+   "first_ms": 2184
+  },
+  {
+   "turn": 7,
+   "stage": "fast",
+   "at": 29.712,
+   "images": 1,
+   "bytes": 124112,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1981,
+    "candidatesTokenCount": 6,
+    "totalTokenCount": 2075,
+    "thoughtsTokenCount": 88
+   },
+   "first_ms": 2742
+  },
+  {
+   "turn": 8,
+   "stage": "fast",
+   "at": 33.809,
+   "images": 1,
+   "bytes": 123495,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2014,
+    "candidatesTokenCount": 3,
+    "totalTokenCount": 2040,
+    "thoughtsTokenCount": 23
+   },
+   "first_ms": 2212
+  },
+  {
+   "turn": 9,
+   "stage": "fast",
+   "at": 37.315,
+   "images": 1,
+   "bytes": 127864,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2041,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 2141,
+    "thoughtsTokenCount": 90
+   },
+   "first_ms": 1648
+  },
+  {
+   "turn": 10,
+   "stage": "fast",
+   "at": 40.299,
+   "images": 1,
+   "bytes": 144715,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2100,
+    "candidatesTokenCount": 12,
+    "totalTokenCount": 2260,
+    "thoughtsTokenCount": 148
+   },
+   "first_ms": 2181
+  },
+  {
+   "turn": 11,
+   "stage": "fast",
+   "at": 43.794,
+   "images": 1,
+   "bytes": 128561,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2145,
+    "candidatesTokenCount": 11,
+    "totalTokenCount": 2321,
+    "thoughtsTokenCount": 165
+   },
+   "first_ms": 4293
+  },
+  {
+   "turn": 12,
+   "stage": "fast",
+   "at": 49.436,
+   "images": 1,
+   "bytes": 136772,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2204,
+    "candidatesTokenCount": 18,
+    "totalTokenCount": 2455,
+    "thoughtsTokenCount": 233
+   },
+   "first_ms": 3555
+  },
+  {
+   "turn": 13,
+   "stage": "fast",
+   "at": 54.956,
+   "images": 1,
+   "bytes": 137093,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2278,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 2356,
+    "thoughtsTokenCount": 68
+   },
+   "first_ms": 1757
+  },
+  {
+   "turn": 14,
+   "stage": "fast",
+   "at": 58.025,
+   "images": 1,
+   "bytes": 129305,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2319,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 2361,
+    "thoughtsTokenCount": 37
+   },
+   "first_ms": 1591
+  },
+  {
+   "turn": 15,
+   "stage": "fast",
+   "at": 60.914,
+   "images": 1,
+   "bytes": 129765,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2351,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 2391,
+    "thoughtsTokenCount": 30
+   },
+   "first_ms": 1619
+  },
+  {
+   "turn": 16,
+   "stage": "fast",
+   "at": 63.873,
+   "images": 1,
+   "bytes": 138948,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2410,
+    "candidatesTokenCount": 30,
+    "totalTokenCount": 2669,
+    "thoughtsTokenCount": 229
+   },
+   "first_ms": 2673
+  }
+ ],
+ "actions": [
+  {
+   "at": 9.48,
+   "verb": "click",
+   "turn": 1,
+   "args": {
+    "x": 250,
+    "y": 500
+   },
+   "ok": true,
+   "duration_ms": 639
+  },
+  {
+   "at": 13.852,
+   "verb": "hotkey",
+   "turn": 2,
+   "args": {
+    "keys": [
+     "ctrl",
+     "a"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 620
+  },
+  {
+   "at": 17.372,
+   "verb": "click",
+   "turn": 3,
+   "args": {
+    "x": 805,
+    "y": 260
+   },
+   "ok": true,
+   "duration_ms": 616
+  },
+  {
+   "at": 21.269,
+   "verb": "click",
+   "turn": 4,
+   "args": {
+    "x": 843,
+    "y": 260
+   },
+   "ok": true,
+   "duration_ms": 601
+  },
+  {
+   "at": 24.705,
+   "verb": "click",
+   "turn": 5,
+   "args": {
+    "x": 945,
+    "y": 220
+   },
+   "ok": true,
+   "duration_ms": 627
+  },
+  {
+   "at": 28.225,
+   "verb": "hotkey",
+   "turn": 6,
+   "args": {
+    "keys": [
+     "ctrl",
+     "a"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 637
+  },
+  {
+   "at": 32.345,
+   "verb": "type",
+   "turn": 7,
+   "chars": 2,
+   "ok": true,
+   "duration_ms": 625
+  },
+  {
+   "at": 35.881,
+   "verb": "press",
+   "turn": 8,
+   "args": {
+    "keys": [
+     "return"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 595
+  },
+  {
+   "at": 38.833,
+   "verb": "click",
+   "turn": 9,
+   "args": {
+    "x": 235,
+    "y": 800
+   },
+   "ok": true,
+   "duration_ms": 610
+  },
+  {
+   "at": 42.347,
+   "verb": "double_click",
+   "turn": 10,
+   "args": {
+    "x": 235,
+    "y": 800
+   },
+   "ok": true,
+   "duration_ms": 604
+  },
+  {
+   "at": 47.971,
+   "verb": "click",
+   "turn": 11,
+   "args": {
+    "x": 240,
+    "y": 805
+   },
+   "ok": true,
+   "duration_ms": 601
+  },
+  {
+   "at": 52.885,
+   "verb": "drag",
+   "turn": 12,
+   "args": {
+    "x1": 180,
+    "y1": 760,
+    "x2": 320,
+    "y2": 850
+   },
+   "ok": true,
+   "duration_ms": 1211
+  },
+  {
+   "at": 56.582,
+   "verb": "click",
+   "turn": 13,
+   "args": {
+    "x": 210,
+    "y": 795
+   },
+   "ok": true,
+   "duration_ms": 600
+  },
+  {
+   "at": 59.472,
+   "verb": "hotkey",
+   "turn": 14,
+   "args": {
+    "keys": [
+     "ctrl",
+     "a"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 598
+  },
+  {
+   "at": 62.409,
+   "verb": "click",
+   "turn": 15,
+   "args": {
+    "x": 805,
+    "y": 260
+   },
+   "ok": true,
+   "duration_ms": 600
+  }
+ ],
+ "errors": [],
+ "captures": [
+  242,
+  261,
+  238,
+  237,
+  238,
+  237,
+  247,
+  236,
+  236,
+  238,
+  238,
+  244,
+  238,
+  237,
+  237,
+  240
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 16,
+ "turns": 16,
+ "agent_s": 66.456,
+ "env_steps": 15,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "94c9c33a63b0f85133d8b467aa9a5bbe0082d281b91916f4b61d3c00009ef86a"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 96.32,
+ "end": "2026-12-26T08:03:20+00:00"
+}

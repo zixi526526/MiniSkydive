@@ -1,0 +1,155 @@
+{
+ "idx": 2,
+ "trial": "base",
+ "category": "gimp",
+ "id": "72f83cdc-bf76-4531-9a1b-eb893a13f8aa",
+ "instruction": "Please rotate my figure to mirror it horizontally.",
+ "start": "2026-12-26T07:54:32+00:00",
+ "phase": "scored",
+ "config_sha256": "b3f7039c63442b729006f49d642972fe630bcd7f416ee0b248185e63413e377c",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.52,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "8289688ce60f4c90c680e405d241f5973afac4e95e8e24c227113bec42c4cfd3"
+ },
+ "setup_s": 4.25,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.669,
+   "images": 1,
+   "bytes": 161061,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1693,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 1783,
+    "thoughtsTokenCount": 81
+   },
+   "first_ms": 2007
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 4.101,
+   "images": 1,
+   "bytes": 186568,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1747,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1784,
+    "thoughtsTokenCount": 27
+   },
+   "first_ms": 1809
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 7.37,
+   "images": 1,
+   "bytes": 189884,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1804,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1866,
+    "thoughtsTokenCount": 52
+   },
+   "first_ms": 2308
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 11.167,
+   "images": 1,
+   "bytes": 164907,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1844,
+    "candidatesTokenCount": 20,
+    "totalTokenCount": 1881,
+    "thoughtsTokenCount": 17
+   },
+   "first_ms": 1878
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.461,
+   "verb": "click",
+   "turn": 1,
+   "args": {
+    "x": 142,
+    "y": 70
+   },
+   "ok": true,
+   "duration_ms": 713
+  },
+  {
+   "at": 5.781,
+   "verb": "move",
+   "turn": 2,
+   "args": {
+    "x": 180,
+    "y": 212
+   },
+   "ok": true,
+   "duration_ms": 680
+  },
+  {
+   "at": 9.549,
+   "verb": "click",
+   "turn": 3,
+   "args": {
+    "x": 330,
+    "y": 212
+   },
+   "ok": true,
+   "duration_ms": 689
+  }
+ ],
+ "errors": [],
+ "captures": [
+  295,
+  284,
+  274,
+  297
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 4,
+ "turns": 4,
+ "agent_s": 12.94,
+ "env_steps": 3,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "a5f346ea562ed061bf34b40285bf0f9c94fd8b32bdfc7a44e90440a9951bf7cc"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 50.77,
+ "end": "2026-12-26T07:55:31+00:00"
+}

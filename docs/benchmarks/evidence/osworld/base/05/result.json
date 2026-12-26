@@ -1,0 +1,157 @@
+{
+ "idx": 5,
+ "trial": "base",
+ "category": "libreoffice_writer",
+ "id": "0810415c-bde4-4443-9047-d5f70165a697",
+ "instruction": "Make the line spacing of first two paragraph into double line spacing",
+ "start": "2026-12-26T07:56:39+00:00",
+ "phase": "scored",
+ "config_sha256": "25b48b75bbe896e3b50f5304c831ff8c768ddf6057c4cca2f1901ba1ad6a4e3d",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.89,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "a88e1ff224c8695a247de9862aa9b62920eda3df05edf5509236e5f2e74ef14b"
+ },
+ "setup_s": 4.64,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.425,
+   "images": 1,
+   "bytes": 126476,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1694,
+    "candidatesTokenCount": 18,
+    "totalTokenCount": 1843,
+    "thoughtsTokenCount": 131
+   },
+   "first_ms": 2346
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 4.457,
+   "images": 1,
+   "bytes": 124665,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1750,
+    "candidatesTokenCount": 11,
+    "totalTokenCount": 1883,
+    "thoughtsTokenCount": 122
+   },
+   "first_ms": 1957
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 7.674,
+   "images": 1,
+   "bytes": 142143,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1808,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1850,
+    "thoughtsTokenCount": 32
+   },
+   "first_ms": 1824
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 10.664,
+   "images": 1,
+   "bytes": 127438,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1848,
+    "candidatesTokenCount": 17,
+    "totalTokenCount": 1928,
+    "thoughtsTokenCount": 63
+   },
+   "first_ms": 1748
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.585,
+   "verb": "drag",
+   "turn": 1,
+   "args": {
+    "x1": 336,
+    "y1": 365,
+    "x2": 400,
+    "y2": 490
+   },
+   "ok": true,
+   "duration_ms": 1126
+  },
+  {
+   "at": 6.322,
+   "verb": "click",
+   "turn": 2,
+   "args": {
+    "x": 736,
+    "y": 134
+   },
+   "ok": true,
+   "duration_ms": 589
+  },
+  {
+   "at": 9.38,
+   "verb": "click",
+   "turn": 3,
+   "args": {
+    "x": 765,
+    "y": 268
+   },
+   "ok": true,
+   "duration_ms": 551
+  }
+ ],
+ "errors": [],
+ "captures": [
+  138,
+  137,
+  125,
+  129
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 4,
+ "turns": 4,
+ "agent_s": 12.307,
+ "env_steps": 3,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "a91159938401d3db6eb36a880967ede595a2b40e9d1b51ea7c6fb3e6549d8a2f"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 40.34,
+ "end": "2026-12-26T07:57:27+00:00"
+}

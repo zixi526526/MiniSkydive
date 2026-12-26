@@ -1,0 +1,279 @@
+{
+ "idx": 13,
+ "trial": "base",
+ "category": "libreoffice_calc",
+ "id": "eb03d19a-b88d-4de4-8a64-ca0ac66f426b",
+ "instruction": "Apply matrix transposition to the table in B2:F5 and paste the transposed table at B8 (i.e., the top-left cell of the transposed table should be at B8)",
+ "start": "2026-12-26T08:01:36+00:00",
+ "phase": "scored",
+ "config_sha256": "15b4cf5355477ef70a9820073627fa920807d360bfcbd2a396e4dc243c199cae",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.14,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "8fec758a6b4746d3cb739fedd1fe01db6a667f4f9e1de0ff4f79a805158b3fc4"
+ },
+ "setup_s": 4.58,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.424,
+   "images": 1,
+   "bytes": 90374,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1723,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 1864,
+    "thoughtsTokenCount": 132
+   },
+   "first_ms": 2167
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 3.667,
+   "images": 1,
+   "bytes": 101617,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1777,
+    "candidatesTokenCount": 12,
+    "totalTokenCount": 1813,
+    "thoughtsTokenCount": 24
+   },
+   "first_ms": 1495
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 6.937,
+   "images": 1,
+   "bytes": 91836,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1823,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1846,
+    "thoughtsTokenCount": 18
+   },
+   "first_ms": 2088
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 10.13,
+   "images": 1,
+   "bytes": 94823,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1854,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1972,
+    "thoughtsTokenCount": 108
+   },
+   "first_ms": 2095
+  },
+  {
+   "turn": 5,
+   "stage": "fast",
+   "at": 13.412,
+   "images": 1,
+   "bytes": 94402,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1895,
+    "candidatesTokenCount": 7,
+    "totalTokenCount": 1965,
+    "thoughtsTokenCount": 63
+   },
+   "first_ms": 2252
+  },
+  {
+   "turn": 6,
+   "stage": "fast",
+   "at": 16.845,
+   "images": 1,
+   "bytes": 106709,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1930,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 2029,
+    "thoughtsTokenCount": 89
+   },
+   "first_ms": 1765
+  },
+  {
+   "turn": 7,
+   "stage": "fast",
+   "at": 19.708,
+   "images": 1,
+   "bytes": 103020,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1971,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 2219,
+    "thoughtsTokenCount": 243
+   },
+   "first_ms": 2257
+  },
+  {
+   "turn": 8,
+   "stage": "fast",
+   "at": 23.078,
+   "images": 1,
+   "bytes": 103255,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2002,
+    "candidatesTokenCount": 29,
+    "totalTokenCount": 2084,
+    "thoughtsTokenCount": 53
+   },
+   "first_ms": 1639
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.399,
+   "verb": "click",
+   "turn": 1,
+   "args": {
+    "x": 70,
+    "y": 170
+   },
+   "ok": true,
+   "duration_ms": 515
+  },
+  {
+   "at": 5.01,
+   "verb": "type",
+   "turn": 2,
+   "chars": 5,
+   "ok": true,
+   "duration_ms": 633
+  },
+  {
+   "at": 5.644,
+   "verb": "press",
+   "turn": 2,
+   "args": {
+    "keys": [
+     "return"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 516
+  },
+  {
+   "at": 8.873,
+   "verb": "hotkey",
+   "turn": 3,
+   "args": {
+    "keys": [
+     "ctrl",
+     "c"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 516
+  },
+  {
+   "at": 12.114,
+   "verb": "click",
+   "turn": 4,
+   "args": {
+    "x": 127,
+    "y": 428
+   },
+   "ok": true,
+   "duration_ms": 552
+  },
+  {
+   "at": 15.625,
+   "verb": "hotkey",
+   "turn": 5,
+   "args": {
+    "keys": [
+     "ctrl",
+     "shift",
+     "v"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 502
+  },
+  {
+   "at": 18.486,
+   "verb": "click",
+   "turn": 6,
+   "args": {
+    "x": 440,
+    "y": 550
+   },
+   "ok": true,
+   "duration_ms": 504
+  },
+  {
+   "at": 21.87,
+   "verb": "hotkey",
+   "turn": 7,
+   "args": {
+    "keys": [
+     "ctrl",
+     "s"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 498
+  }
+ ],
+ "errors": [],
+ "captures": [
+  135,
+  123,
+  164,
+  139,
+  129,
+  122,
+  120,
+  117
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 8,
+ "turns": 8,
+ "agent_s": 24.647,
+ "env_steps": 8,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "01bd3f76047a9ca4b076f43963fee9e9c29e143502558d213c3815048d5caaa2"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 51.81,
+ "end": "2026-12-26T08:02:35+00:00"
+}

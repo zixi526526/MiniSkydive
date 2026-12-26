@@ -1,0 +1,46 @@
+{
+ "idx": 10,
+ "trial": "dry",
+ "category": "vs_code",
+ "id": "0ed39f63-6049-43d4-ba4d-5fa2fe04a951",
+ "instruction": "Please help me change all the places in this document that say \"text\" to \"test\".",
+ "start": "2026-12-26T08:09:29+00:00",
+ "phase": "scored",
+ "config_sha256": "ba53fb30a0d1064b46a68babbad9b082bb79b7228788c4643fca828c17c075ff",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.54,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "1aa092570a502ad2fe6e577d3df96ccc0adbcb0084a6fa47470449f79cec87f4"
+ },
+ "setup_s": 3.4,
+ "env_steps": 0,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "0dcde50bfc2e29f9358912ea6efd39bbabd301f85ea8c09cc71b481531c567b7"
+ },
+ "score": 0.0,
+ "status": "scored",
+ "elapsed_s": 26.22,
+ "end": "2026-12-26T08:10:02+00:00"
+}

@@ -1,0 +1,284 @@
+{
+ "idx": 18,
+ "trial": "base",
+ "category": "thunderbird",
+ "id": "a10b69e1-6034-4a2b-93e1-571d45194f75",
+ "instruction": "Create two local folders in Thunderbird for me: COMPANY and UNIVERSITY.",
+ "start": "2026-12-26T08:05:02+00:00",
+ "phase": "scored",
+ "config_sha256": "55ba72bff154a1192339c038a37887dfeeb78829e72c9c1867c07cb91bfa2b02",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.93,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "492f8b855db72d8e78dc58e8a3f8d12b5bdb0335bf0a1f7f75f081ad3d430b42"
+ },
+ "setup_s": 3.37,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.505,
+   "images": 1,
+   "bytes": 103114,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1695,
+    "candidatesTokenCount": 12,
+    "totalTokenCount": 1794,
+    "thoughtsTokenCount": 87
+   },
+   "first_ms": 2223
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 3.861,
+   "images": 1,
+   "bytes": 116400,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1756,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1800,
+    "thoughtsTokenCount": 34
+   },
+   "first_ms": 1434
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 6.503,
+   "images": 1,
+   "bytes": 95823,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1796,
+    "candidatesTokenCount": 6,
+    "totalTokenCount": 1853,
+    "thoughtsTokenCount": 51
+   },
+   "first_ms": 1700
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 9.563,
+   "images": 1,
+   "bytes": 96832,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1827,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1856,
+    "thoughtsTokenCount": 19
+   },
+   "first_ms": 1996
+  },
+  {
+   "turn": 5,
+   "stage": "fast",
+   "at": 12.95,
+   "images": 1,
+   "bytes": 104855,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1868,
+    "candidatesTokenCount": 12,
+    "totalTokenCount": 1922,
+    "thoughtsTokenCount": 42
+   },
+   "first_ms": 1937
+  },
+  {
+   "turn": 6,
+   "stage": "fast",
+   "at": 16.167,
+   "images": 1,
+   "bytes": 117425,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1930,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1969,
+    "thoughtsTokenCount": 29
+   },
+   "first_ms": 1737
+  },
+  {
+   "turn": 7,
+   "stage": "fast",
+   "at": 19.026,
+   "images": 1,
+   "bytes": 99440,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1970,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 2004,
+    "thoughtsTokenCount": 29
+   },
+   "first_ms": 1602
+  },
+  {
+   "turn": 8,
+   "stage": "fast",
+   "at": 21.868,
+   "images": 1,
+   "bytes": 98211,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2001,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 2030,
+    "thoughtsTokenCount": 19
+   },
+   "first_ms": 1767
+  },
+  {
+   "turn": 9,
+   "stage": "fast",
+   "at": 24.76,
+   "images": 1,
+   "bytes": 106274,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 2042,
+    "candidatesTokenCount": 14,
+    "totalTokenCount": 2089,
+    "thoughtsTokenCount": 33
+   },
+   "first_ms": 2922
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.504,
+   "verb": "right_click",
+   "turn": 1,
+   "args": {
+    "x": 108,
+    "y": 398
+   },
+   "ok": true,
+   "duration_ms": 624
+  },
+  {
+   "at": 5.189,
+   "verb": "click",
+   "turn": 2,
+   "args": {
+    "x": 150,
+    "y": 492
+   },
+   "ok": true,
+   "duration_ms": 556
+  },
+  {
+   "at": 8.071,
+   "verb": "type",
+   "turn": 3,
+   "chars": 7,
+   "ok": true,
+   "duration_ms": 692
+  },
+  {
+   "at": 11.525,
+   "verb": "click",
+   "turn": 4,
+   "args": {
+    "x": 544,
+    "y": 588
+   },
+   "ok": true,
+   "duration_ms": 643
+  },
+  {
+   "at": 14.783,
+   "verb": "right_click",
+   "turn": 5,
+   "args": {
+    "x": 108,
+    "y": 398
+   },
+   "ok": true,
+   "duration_ms": 645
+  },
+  {
+   "at": 17.794,
+   "verb": "click",
+   "turn": 6,
+   "args": {
+    "x": 150,
+    "y": 492
+   },
+   "ok": true,
+   "duration_ms": 519
+  },
+  {
+   "at": 20.501,
+   "verb": "type",
+   "turn": 7,
+   "chars": 10,
+   "ok": true,
+   "duration_ms": 656
+  },
+  {
+   "at": 23.552,
+   "verb": "click",
+   "turn": 8,
+   "args": {
+    "x": 544,
+    "y": 588
+   },
+   "ok": true,
+   "duration_ms": 499
+  }
+ ],
+ "errors": [],
+ "captures": [
+  163,
+  127,
+  164,
+  184,
+  159,
+  133,
+  126,
+  126,
+  123
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 9,
+ "turns": 9,
+ "agent_s": 27.606,
+ "env_steps": 8,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "b8679ccbae466347c2b8965e06fd871d57409e2f9fc4f3f50a4ed891b9ee7084"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 52.93,
+ "end": "2026-12-26T08:06:02+00:00"
+}

@@ -1,0 +1,130 @@
+{
+ "idx": 3,
+ "trial": "base",
+ "category": "libreoffice_calc",
+ "id": "51b11269-2ca8-4b2a-9163-f21758420e78",
+ "instruction": "Could you help me to sort the records accoring to the amounts ascendingly?",
+ "start": "2026-12-26T07:55:45+00:00",
+ "phase": "scored",
+ "config_sha256": "4339f8f3beeddc6763983b6cc5b4122692aa2b9f312ee56420e00a27ff7b4817",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 20.64,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "d1c7d03d09dd02f9f9c4598c39ee022d7635caed40d43e03b8d80c0912ff6a61"
+ },
+ "setup_s": 5.64,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.465,
+   "images": 1,
+   "bytes": 137429,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1700,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 2006,
+    "thoughtsTokenCount": 297
+   },
+   "first_ms": 2917
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 4.519,
+   "images": 1,
+   "bytes": 134006,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1738,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1809,
+    "thoughtsTokenCount": 66
+   },
+   "first_ms": 1645
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 7.386,
+   "images": 1,
+   "bytes": 134937,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1769,
+    "candidatesTokenCount": 16,
+    "totalTokenCount": 1840,
+    "thoughtsTokenCount": 55
+   },
+   "first_ms": 1754
+  }
+ ],
+ "actions": [
+  {
+   "at": 3.218,
+   "verb": "click",
+   "turn": 1,
+   "args": {
+    "x": 430,
+    "y": 99
+   },
+   "ok": true,
+   "duration_ms": 528
+  },
+  {
+   "at": 6.051,
+   "verb": "hotkey",
+   "turn": 2,
+   "args": {
+    "keys": [
+     "ctrl",
+     "s"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 574
+  }
+ ],
+ "errors": [],
+ "captures": [
+  154,
+  160,
+  149
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 3,
+ "turns": 3,
+ "agent_s": 9.006,
+ "env_steps": 2,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "2f242922958e02b931722675b9badfa21c9951ee18348d67b6106704e2f96caa"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 37.85,
+ "end": "2026-12-26T07:56:30+00:00"
+}

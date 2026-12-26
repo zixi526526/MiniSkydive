@@ -1,0 +1,665 @@
+{
+  "version": "0.5",
+  "edition": "classic",
+  "id": "studio",
+  "lang": "zh",
+  "role": "agent",
+  "nickname": "",
+  "level": 2,
+  "mode": "single",
+  "seed": "live-01",
+  "streak": 0,
+  "key": "[\"studio\",\"zh\",2,\"single\",\"live-01\",0]-size2",
+  "score": 794,
+  "metrics": {
+    "完成步骤": "6/6",
+    "失误": 1,
+    "接管时干预": 0,
+    "过时操作": 0,
+    "保留同伴改动": "是",
+    "用时": "67.1s"
+  },
+  "pass": true,
+  "voided": false,
+  "date": "2026-12-25T07:03:56.800Z",
+  "ms": 69500,
+  "events": [
+    {
+      "ms": 517,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_bg",
+        "durationMs": 1732,
+        "trimMs": 0,
+        "audioTime": 0.010666666666666666,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 517,
+      "type": "step",
+      "data": {
+        "i": 0,
+        "v": "studio_s_bg"
+      }
+    },
+    {
+      "ms": 4999,
+      "type": "pointerdown",
+      "data": {
+        "x": 86,
+        "y": 88
+      }
+    },
+    {
+      "ms": 5000,
+      "type": "pointerup",
+      "data": {
+        "x": 86,
+        "y": 88
+      }
+    },
+    {
+      "ms": 7781,
+      "type": "pass",
+      "data": {
+        "v": "studio_s_bg",
+        "beforeSize": 3,
+        "afterSize": 3
+      }
+    },
+    {
+      "ms": 7782,
+      "type": "pointerdown",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 7783,
+      "type": "pointerup",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 8399,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_orbUL",
+        "durationMs": 1493,
+        "trimMs": 0,
+        "audioTime": 7.741333333333333,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 8399,
+      "type": "step",
+      "data": {
+        "i": 1,
+        "v": "studio_s_orbUL"
+      }
+    },
+    {
+      "ms": 12814,
+      "type": "pointerdown",
+      "data": {
+        "x": 468,
+        "y": 328
+      }
+    },
+    {
+      "ms": 12821,
+      "type": "pointermove",
+      "data": {
+        "x": 462,
+        "y": 312
+      }
+    },
+    {
+      "ms": 12838,
+      "type": "pointermove",
+      "data": {
+        "x": 454,
+        "y": 296
+      }
+    },
+    {
+      "ms": 12854,
+      "type": "pointermove",
+      "data": {
+        "x": 440,
+        "y": 265
+      }
+    },
+    {
+      "ms": 12871,
+      "type": "pointermove",
+      "data": {
+        "x": 425,
+        "y": 233
+      }
+    },
+    {
+      "ms": 12887,
+      "type": "pointermove",
+      "data": {
+        "x": 418,
+        "y": 217
+      }
+    },
+    {
+      "ms": 12904,
+      "type": "pointermove",
+      "data": {
+        "x": 404,
+        "y": 185
+      }
+    },
+    {
+      "ms": 12921,
+      "type": "pointermove",
+      "data": {
+        "x": 396,
+        "y": 169
+      }
+    },
+    {
+      "ms": 12938,
+      "type": "pointermove",
+      "data": {
+        "x": 382,
+        "y": 138
+      }
+    },
+    {
+      "ms": 12954,
+      "type": "pointermove",
+      "data": {
+        "x": 375,
+        "y": 122
+      }
+    },
+    {
+      "ms": 12965,
+      "type": "pointermove",
+      "data": {
+        "x": 368,
+        "y": 106
+      }
+    },
+    {
+      "ms": 12965,
+      "type": "drag",
+      "data": {
+        "k": "orb",
+        "x": 0.2,
+        "y": 0.15
+      }
+    },
+    {
+      "ms": 12966,
+      "type": "pointerup",
+      "data": {
+        "x": 368,
+        "y": 106
+      }
+    },
+    {
+      "ms": 15366,
+      "type": "pass",
+      "data": {
+        "v": "studio_s_orbUL",
+        "beforeSize": 3,
+        "afterSize": 3
+      }
+    },
+    {
+      "ms": 15367,
+      "type": "pointerdown",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 15367,
+      "type": "pointerup",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 15981,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_titleBottom",
+        "durationMs": 1378,
+        "trimMs": 0,
+        "audioTime": 15.32,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 15981,
+      "type": "step",
+      "data": {
+        "i": 2,
+        "v": "studio_s_titleBottom"
+      }
+    },
+    {
+      "ms": 20274,
+      "type": "pointerdown",
+      "data": {
+        "x": 468,
+        "y": 235
+      }
+    },
+    {
+      "ms": 20279,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 250
+      }
+    },
+    {
+      "ms": 20295,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 265
+      }
+    },
+    {
+      "ms": 20312,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 294
+      }
+    },
+    {
+      "ms": 20329,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 308
+      }
+    },
+    {
+      "ms": 20345,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 338
+      }
+    },
+    {
+      "ms": 20362,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 352
+      }
+    },
+    {
+      "ms": 20379,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 382
+      }
+    },
+    {
+      "ms": 20395,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 411
+      }
+    },
+    {
+      "ms": 20412,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 425
+      }
+    },
+    {
+      "ms": 20425,
+      "type": "pointermove",
+      "data": {
+        "x": 468,
+        "y": 440
+      }
+    },
+    {
+      "ms": 20425,
+      "type": "drag",
+      "data": {
+        "k": "title",
+        "x": 0.5,
+        "y": 0.9
+      }
+    },
+    {
+      "ms": 20425,
+      "type": "pointerup",
+      "data": {
+        "x": 468,
+        "y": 440
+      }
+    },
+    {
+      "ms": 23022,
+      "type": "pass",
+      "data": {
+        "v": "studio_s_titleBottom",
+        "beforeSize": 3,
+        "afterSize": 3
+      }
+    },
+    {
+      "ms": 23022,
+      "type": "pointerdown",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 23022,
+      "type": "pointerup",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 23629,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_night",
+        "durationMs": 1883,
+        "trimMs": 0,
+        "audioTime": 22.970666666666666,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 23629,
+      "type": "step",
+      "data": {
+        "i": 3,
+        "v": "studio_s_night"
+      }
+    },
+    {
+      "ms": 28745,
+      "type": "pointerdown",
+      "data": {
+        "x": 188,
+        "y": 161
+      }
+    },
+    {
+      "ms": 28745,
+      "type": "pointerup",
+      "data": {
+        "x": 188,
+        "y": 161
+      }
+    },
+    {
+      "ms": 31840,
+      "type": "pass",
+      "data": {
+        "v": "studio_s_night",
+        "beforeSize": 3,
+        "afterSize": 3
+      }
+    },
+    {
+      "ms": 31840,
+      "type": "pointerdown",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 31840,
+      "type": "pointerup",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 32458,
+      "type": "voice",
+      "data": {
+        "clip": "studio_take",
+        "durationMs": 2358,
+        "trimMs": 0,
+        "audioTime": 31.8,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 37391,
+      "type": "voice",
+      "data": {
+        "clip": "studio_back",
+        "durationMs": 1908,
+        "trimMs": 0,
+        "audioTime": 36.730666666666664,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 37391,
+      "type": "handback",
+      "data": {}
+    },
+    {
+      "ms": 39554,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_mount",
+        "durationMs": 1083,
+        "trimMs": 0,
+        "audioTime": 38.89066666666667,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 39554,
+      "type": "step",
+      "data": {
+        "i": 5,
+        "v": "studio_s_mount"
+      }
+    },
+    {
+      "ms": 41181,
+      "type": "miss",
+      "data": {
+        "v": "studio_s_mount",
+        "S": {
+          "bg": 3,
+          "ox": 0.20361990950226241,
+          "oy": 0.14769230769230776,
+          "os": 2,
+          "tx": 0.5,
+          "ty": 0.14,
+          "mount": false,
+          "stars": true,
+          "birds": false
+        }
+      }
+    },
+    {
+      "ms": 41182,
+      "type": "pointerdown",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 41182,
+      "type": "pointerup",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 44235,
+      "type": "pointerdown",
+      "data": {
+        "x": 73,
+        "y": 378
+      }
+    },
+    {
+      "ms": 44235,
+      "type": "pointerup",
+      "data": {
+        "x": 73,
+        "y": 378
+      }
+    },
+    {
+      "ms": 47379,
+      "type": "pass",
+      "data": {
+        "v": "studio_s_mount",
+        "beforeSize": 3,
+        "afterSize": 3
+      }
+    },
+    {
+      "ms": 47380,
+      "type": "pointerdown",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 47380,
+      "type": "pointerup",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 47988,
+      "type": "voice",
+      "data": {
+        "clip": "studio_s_smaller",
+        "durationMs": 1314,
+        "trimMs": 0,
+        "audioTime": 47.330666666666666,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 47988,
+      "type": "step",
+      "data": {
+        "i": 6,
+        "v": "studio_s_smaller"
+      }
+    },
+    {
+      "ms": 55170,
+      "type": "pointerdown",
+      "data": {
+        "x": 105,
+        "y": 284
+      }
+    },
+    {
+      "ms": 55170,
+      "type": "pointerup",
+      "data": {
+        "x": 105,
+        "y": 284
+      }
+    },
+    {
+      "ms": 58686,
+      "type": "pass",
+      "data": {
+        "v": "studio_s_smaller",
+        "beforeSize": 3,
+        "afterSize": 2
+      }
+    },
+    {
+      "ms": 58687,
+      "type": "pointerdown",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 58687,
+      "type": "pointerup",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 59297,
+      "type": "voice",
+      "data": {
+        "clip": "studio_show",
+        "durationMs": 1686,
+        "trimMs": 0,
+        "audioTime": 58.64,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 67068,
+      "type": "voice",
+      "data": {
+        "clip": "studio_good",
+        "durationMs": 1556,
+        "trimMs": 0,
+        "audioTime": 66.41066666666667,
+        "state": "running"
+      }
+    },
+    {
+      "ms": 67069,
+      "type": "pointerdown",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    },
+    {
+      "ms": 67069,
+      "type": "pointerup",
+      "data": {
+        "x": 819,
+        "y": 364
+      }
+    }
+  ]
+}

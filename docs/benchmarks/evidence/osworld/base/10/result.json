@@ -1,0 +1,234 @@
+{
+ "idx": 10,
+ "trial": "base",
+ "category": "vs_code",
+ "id": "0ed39f63-6049-43d4-ba4d-5fa2fe04a951",
+ "instruction": "Please help me change all the places in this document that say \"text\" to \"test\".",
+ "start": "2026-12-26T07:59:14+00:00",
+ "phase": "scored",
+ "config_sha256": "ba53fb30a0d1064b46a68babbad9b082bb79b7228788c4643fca828c17c075ff",
+ "vm": {
+  "image": "sha256:fe8d9a5e5ad6c593d059887ea2c790481b3f32dd42fa961f2441cdbbe2c70cf4",
+  "kvm": true,
+  "server": "updated",
+  "cpu": "4",
+  "ram": "8G"
+ },
+ "boot_s": 19.88,
+ "initial": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "55cc33870d45b425960cbc5f93b92a7ebe271ac3b691cf597cca2d13f50c9224"
+ },
+ "setup_s": 3.36,
+ "calls": [
+  {
+   "turn": 1,
+   "stage": "fast",
+   "at": 0.523,
+   "images": 1,
+   "bytes": 68547,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1699,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1765,
+    "thoughtsTokenCount": 61
+   },
+   "first_ms": 2081
+  },
+  {
+   "turn": 2,
+   "stage": "fast",
+   "at": 3.667,
+   "images": 1,
+   "bytes": 71450,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1729,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1766,
+    "thoughtsTokenCount": 32
+   },
+   "first_ms": 1922
+  },
+  {
+   "turn": 3,
+   "stage": "fast",
+   "at": 6.791,
+   "images": 1,
+   "bytes": 72441,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1760,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1957,
+    "thoughtsTokenCount": 187
+   },
+   "first_ms": 2142
+  },
+  {
+   "turn": 4,
+   "stage": "fast",
+   "at": 10.171,
+   "images": 1,
+   "bytes": 81143,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1818,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1833,
+    "thoughtsTokenCount": 10
+   },
+   "first_ms": 1649
+  },
+  {
+   "turn": 5,
+   "stage": "fast",
+   "at": 13.053,
+   "images": 1,
+   "bytes": 73326,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1848,
+    "candidatesTokenCount": 10,
+    "totalTokenCount": 1886,
+    "thoughtsTokenCount": 28
+   },
+   "first_ms": 1747
+  },
+  {
+   "turn": 6,
+   "stage": "fast",
+   "at": 16.18,
+   "images": 1,
+   "bytes": 81356,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1906,
+    "candidatesTokenCount": 5,
+    "totalTokenCount": 1993,
+    "thoughtsTokenCount": 82
+   },
+   "first_ms": 1671
+  },
+  {
+   "turn": 7,
+   "stage": "fast",
+   "at": 18.927,
+   "images": 1,
+   "bytes": 75363,
+   "http": 200,
+   "usage": {
+    "promptTokenCount": 1936,
+    "candidatesTokenCount": 19,
+    "totalTokenCount": 2018,
+    "thoughtsTokenCount": 63
+   },
+   "first_ms": 2332
+  }
+ ],
+ "actions": [
+  {
+   "at": 2.353,
+   "verb": "hotkey",
+   "turn": 1,
+   "args": {
+    "keys": [
+     "ctrl",
+     "h"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 614
+  },
+  {
+   "at": 5.503,
+   "verb": "type",
+   "turn": 2,
+   "chars": 4,
+   "ok": true,
+   "duration_ms": 579
+  },
+  {
+   "at": 8.829,
+   "verb": "click",
+   "turn": 3,
+   "args": {
+    "x": 755,
+    "y": 175
+   },
+   "ok": true,
+   "duration_ms": 557
+  },
+  {
+   "at": 11.671,
+   "verb": "type",
+   "turn": 4,
+   "chars": 4,
+   "ok": true,
+   "duration_ms": 616
+  },
+  {
+   "at": 14.856,
+   "verb": "click",
+   "turn": 5,
+   "args": {
+    "x": 852,
+    "y": 175
+   },
+   "ok": true,
+   "duration_ms": 537
+  },
+  {
+   "at": 17.715,
+   "verb": "hotkey",
+   "turn": 6,
+   "args": {
+    "keys": [
+     "ctrl",
+     "s"
+    ]
+   },
+   "ok": true,
+   "duration_ms": 519
+  }
+ ],
+ "errors": [],
+ "captures": [
+  140,
+  120,
+  130,
+  142,
+  153,
+  167,
+  113
+ ],
+ "prompt_sha256": "b085ebf1f7e71c88e909749530cf3abf11ae7a72a5e7579ca461e2e54d84ee9f",
+ "agent_status": "completed",
+ "steps": 7,
+ "turns": 7,
+ "agent_s": 21.305,
+ "env_steps": 6,
+ "final": {
+  "size": [
+   1920,
+   1080
+  ],
+  "colors": [
+   0,
+   255
+  ],
+  "sha256": "6b47e34ee662b9e58ea21ad1f7e88474bff4431ed3b44c7b28b93d4234c39a43"
+ },
+ "score": 1.0,
+ "status": "scored",
+ "elapsed_s": 46.77,
+ "end": "2026-12-26T08:00:08+00:00"
+}
