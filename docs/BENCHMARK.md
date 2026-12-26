@@ -2,6 +2,12 @@
 
 [架构与需求](ARD.md) · [模型选型](adr/002-single-vs-dual-model.md) · [下一轮计划](ROADMAP.md)
 
+## 2026-12-26 · 纯 Live 选型实验
+
+[英文 L4 八题三组对照](benchmarks/2026-12-26-live-l4/README.md) · [逐题数据](benchmarks/2026-12-26-live-l4/summary.csv) · [决策树](adr/005-live-vs-helium.md)
+
+八题选型实验与下方 13 题回归基线分别维护。只有相同条件、相同任务集合的结果才能直接比较。
+
 [中文与英文基线、两批优化及早期 Live 实测索引](benchmarks/2026-12-26-history/README.md)
 
 ## 2026-12-26 · 当前回归基线 · 英文 1280×800 单关 L4

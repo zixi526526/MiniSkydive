@@ -1,0 +1,84 @@
+[
+  {
+    "group": "fast",
+    "code": "E1",
+    "status": "scored",
+    "score": 0,
+    "passed": false,
+    "metrics": {
+      "Hits": "0/34",
+      "Timing": "—",
+      "Strays": 2,
+      "Best combo": 0,
+      "Peak tempo": "132 BPM"
+    },
+    "raf_hz_p95": [
+      60,
+      18
+    ],
+    "tools": 33,
+    "video": 31,
+    "audio": 641,
+    "known": {
+      "usage": 0,
+      "missing_http": null,
+      "known_usd": null,
+      "unresolved": 0,
+      "input_tokens": {},
+      "output_tokens": {},
+      "cached_tokens": {},
+      "thoughts": 0
+    },
+    "sha256": "94d329b18ef2c60c096b06735679cad24b771e0661e0915a3a9f452aed50a1f1"
+  },
+  {
+    "group": "fast",
+    "code": "E2",
+    "status": "scored",
+    "score": 755,
+    "passed": false,
+    "metrics": {
+      "Accuracy": "670 / 700",
+      "Data": "10 / 10",
+      "Revisions": "4 / 5",
+      "Preserved": "✓",
+      "Response": "37 / 150",
+      "Completion": "48 / 150",
+      "Change": "Start / Finish / Edit (s)",
+      "Sunrise budget": "✓ 2.42 / 3.30 / 0.88",
+      "Watch time": "✓ 78.33 / 85.26 / 6.93",
+      "New views": "✓ 64.05 / 65.19 / 1.13",
+      "Budget bonus": "✓ 11.57 / 12.67 / 1.10",
+      "Views total": "× — / — / —",
+      "Review": "B7"
+    },
+    "raf_hz_p95": [
+      60.2,
+      18
+    ],
+    "tools": 62,
+    "video": 107,
+    "audio": 2225,
+    "known": {
+      "usage": 9,
+      "missing_http": null,
+      "known_usd": 0.058114,
+      "unresolved": 0,
+      "input_tokens": {
+        "TEXT": 12215,
+        "IMAGE": 56850,
+        "AUDIO": 4012
+      },
+      "output_tokens": {
+        "TEXT": 228
+      },
+      "cached_tokens": {
+        "TEXT": 4039,
+        "IMAGE": 21210,
+        "AUDIO": 1627
+      },
+      "thoughts": 1490
+    },
+    "sha256": "1f5638b4edfd9e3a422da86eb9b796f954a0d042c51a59c26f4f609a4d9317b3"
+  }
+]

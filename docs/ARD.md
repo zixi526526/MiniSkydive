@@ -2,13 +2,14 @@
 
 [英文 L4 第十轮](benchmarks/2026-12-26-en-l4/README.md)是当前纯 Helium 对照。旧中文运行、Windows 记录和论文阶梯分单独列示。
 
-**暂停纯 Helium 调优，保留 HTTP 回归基线。** 先比较连续音视频下的纯 Live 和 Helium，再按实测决定是否验证混合方案。见 [ADR 005 · 选型决策树](adr/005-live-vs-helium.md)。
+**暂停纯 Helium 调优，保留 HTTP 回归基线。** [八题对照](benchmarks/2026-12-26-live-l4/README.md)尚未证实 Live 能稳定提高实时命中率。暂缓切换及混合开发，优先验证通用本地感知和执行时序。见 [ADR 005 · 选型决策树](adr/005-live-vs-helium.md)。
 
 | 想了解的问题 | 阅读入口 |
 | --- | --- |
+| 实时音画对照与当前基线在哪里？ | [Live 八题对照](benchmarks/2026-12-26-live-l4/README.md) · [英文冻结协议](benchmarks/2026-12-26-en-l4/protocol.md) |
 | 此前为何优先做单模型？ | [ADR 002 · 模型选型](adr/002-single-vs-dual-model.md) |
 | L4 成绩、API 用量与 Windows 历史数据在哪里？ | [实机基准与计费口径](BENCHMARK.md) |
-| 怎样复测 13 题并区分环境故障与真实零分？ | [GCP L4 环境与复测步骤](benchmarks/2026-12-26-l4/README.md) |
+| 怎样复测早期中文 13 题？ | [GCP L4 环境与复测步骤](benchmarks/2026-12-26-l4/README.md) |
 | 下一步做什么，何时重新选型？ | [研发路线](ROADMAP.md) |
 | 如何接入 Gemini 并隔离凭据？ | [ADR 001 · 原生 REST](adr/001-gemini-native-rest.md) |
 | 截图缓存和 API 输入折扣有什么区别？ | [ADR 003 · 上下文缓存](adr/003-context-caching.md) |
