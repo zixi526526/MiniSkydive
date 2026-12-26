@@ -1,12 +1,12 @@
 # Gemini HTTP 架构与需求
 
-本页是 MiniSkydive Fork 的 Gemini HTTP 文档入口。Gemini HTTP 的实现版本为 `8fe0711`。2026-12-26 的正式回归使用 `ef5e9f7`，两者的 Agent 与题库源码一致。适用范围是通过 HTTP 驱动桌面任务的 Agent。Gemini Live 的实时音视频会话单独维护。
+[英文 L4 第十轮](benchmarks/2026-12-26-en-l4/README.md)是当前纯 Helium 对照。旧中文运行、Windows 记录和论文阶梯分单独列示。
 
-**下一阶段优先优化纯 `gemini-helium`。** 快速执行和反思继续分工，两者先使用同一模型。保留 Flash 快速执行作为低延迟对照。旧称“省配额版”的双模型方案在本文档中按配置称为 **A-900**。目前没有证据表明它消耗的 API 配额更少或账单更低。
+**暂停纯 Helium 调优，保留 HTTP 回归基线。** 先比较连续音视频下的纯 Live 和 Helium，再按实测决定是否验证混合方案。见 [ADR 005 · 选型决策树](adr/005-live-vs-helium.md)。
 
 | 想了解的问题 | 阅读入口 |
 | --- | --- |
-| 为什么优先做单模型，调价后如何比较？ | [ADR 002 · 模型选型](adr/002-single-vs-dual-model.md) |
+| 此前为何优先做单模型？ | [ADR 002 · 模型选型](adr/002-single-vs-dual-model.md) |
 | L4 成绩、API 用量与 Windows 历史数据在哪里？ | [实机基准与计费口径](BENCHMARK.md) |
 | 怎样复测 13 题并区分环境故障与真实零分？ | [GCP L4 环境与复测步骤](benchmarks/2026-12-26-l4/README.md) |
 | 下一步做什么，何时重新选型？ | [研发路线](ROADMAP.md) |
