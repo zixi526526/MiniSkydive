@@ -185,7 +185,7 @@ def test_realtime_provider_detection_and_official_http_payload_cleanliness(monke
         LLMConfig(dialect="gemini_live", base_url="", model="gemini-4-live", api_key_value="AIzaSyTest"),
         "gemini_live",
     )
-    assert "BidiGenerateContent" in gem_url and "key=AIzaSyTest" in gem_url
+    assert "BidiGenerateContent" in gem_url and "key=" not in gem_url and "AIzaSyTest" not in gem_url
     assert gem_hdr["x-goog-api-key"] == "AIzaSyTest"
 
     # Official HTTP OpenAI / Gemini endpoints must NOT receive vLLM-only `chat_template_kwargs`
@@ -360,7 +360,6 @@ def test_gemini_live_websocket_bridge_bidi_audio_video_and_gui(tmp_path):
 
     gem_port = _free_port()
     gem_received: list[dict[str, Any]] = []
-    client_turns = {"n": 0}
     ready_holder: dict[str, bool] = {}
     stop_evt = threading.Event()
 
@@ -380,15 +379,13 @@ def test_gemini_live_websocket_bridge_bidi_audio_video_and_gui(tmp_path):
                         }
                     )
                 )
-            elif "clientContent" in ev:
-                client_turns["n"] += 1
-                if client_turns["n"] == 1:
+            elif "clientContent" in ev or "toolResponse" in ev:
+                if "clientContent" in ev:
                     await ws.send(
                         json.dumps(
                             {
-                                "serverContent": {
-                                    "modelTurn": {"parts": [{"text": "click 250 500 left\n"}]},
-                                    "turnComplete": True,
+                                "toolCall": {
+                                    "functionCalls": [{"id": "c1", "name": "desktop_action", "args": {"command": "click 250 500 left"}}],
                                 }
                             }
                         )
@@ -398,7 +395,7 @@ def test_gemini_live_websocket_bridge_bidi_audio_video_and_gui(tmp_path):
                         json.dumps(
                             {
                                 "serverContent": {
-                                    "modelTurn": {"parts": [{"text": 'say "Gemini Live 多步执行成功"\ndone "ok"\n'}]},
+                                    "outputTranscription": {"text": "Gemini Live 多步执行成功"},
                                     "turnComplete": True,
                                 }
                             }
@@ -470,11 +467,17 @@ def test_gemini_live_websocket_bridge_bidi_audio_video_and_gui(tmp_path):
                         break
 
                 # 250/1000 of 800 -> 200, 500/1000 of 500 -> 250 (`X` horizontal first, `Y` vertical second!)
-                assert cmds_seen == ["click 200 250", 'done "ok"']
+                assert cmds_seen == ["click 200 250"]
                 assert gem_said is True
 
-                # Verify setup, 16kHz resampled PCM audio, and JPEG video chunks reached Gemini Live server
-                assert any("setup" in m and m["setup"]["model"] == "models/gemini-4-live" for m in gem_received)
+                # Verify setup, toolResponse screenshot, 16kHz resampled PCM audio, and JPEG video chunks reached Gemini Live server
+                setup = next(m["setup"] for m in gem_received if "setup" in m)
+                assert setup["model"] == "models/gemini-4-live"
+                assert setup["generationConfig"]["responseModalities"] == ["AUDIO"]
+                assert setup["generationConfig"]["mediaResolution"] == "MEDIA_RESOLUTION_HIGH"
+                assert setup["tools"][0]["functionDeclarations"][0]["behavior"] == "BLOCKING"
+                tool_resps = [m["toolResponse"]["functionResponses"][0] for m in gem_received if "toolResponse" in m]
+                assert tool_resps and tool_resps[0]["parts"][0]["inlineData"]["mimeType"] == "image/jpeg"
                 audio_msgs = [m for m in gem_received if "realtimeInput" in m and "audio" in m["realtimeInput"]]
                 assert audio_msgs and audio_msgs[0]["realtimeInput"]["audio"]["mimeType"] == "audio/pcm;rate=16000"
                 raw_16k = base64.b64decode(audio_msgs[0]["realtimeInput"]["audio"]["data"])
@@ -485,6 +488,60 @@ def test_gemini_live_websocket_bridge_bidi_audio_video_and_gui(tmp_path):
     finally:
         stop_evt.set()
         t_srv.join(timeout=2.0)
+
+
+def test_gemini_live_auth_validation_and_thinking_safety(monkeypatch):
+    from unittest.mock import AsyncMock
+    from skydive_agent.llm.realtime_bridge import RealtimeSessionBridge, _parse_gemini_tool
+    from skydive_agent.types import ActionResult
+
+    for env in ("SKYDIVE_LLM_API_KEY", "SKYDIVE_API_TOKEN", "SKYDIVE_DS_LLM_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        monkeypatch.delenv(env, raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-only")
+    u1, h1 = build_realtime_endpoint(LLMConfig(dialect="gemini_live", model="gemini-2.0-flash-live-001"), "gemini_live")
+    assert "key=" not in u1 and "x-goog-api-key" not in h1
+    monkeypatch.setenv("GEMINI_API_KEY", "AIzaGoogleKey")
+    u2, h2 = build_realtime_endpoint(LLMConfig(dialect="gemini_live", base_url=u1 + "?key=old&x=1"), "gemini_live")
+    assert u2.endswith("?x=1") and h2["x-goog-api-key"] == "AIzaGoogleKey"
+    u3, h3 = build_realtime_endpoint(LLMConfig(dialect="gemini_live", base_url="wss://gw.invalid/ws"), "gemini_live")
+    assert u3 == "wss://gw.invalid/ws" and not h3
+
+    assert _parse_gemini_tool({"name": "desktop_action", "args": {"command": 'press "Enter"'}}).args["keys"] == ["enter"]
+    for bad in ('type "a\\nb"', "click -1 10", "move 1001 5", 'open_app "foo --bar"', "click 1 2\npress enter", "say hi"):
+        assert _parse_gemini_tool({"name": "desktop_action", "args": {"command": bad}}) is None
+
+    async def _run() -> None:
+        cfg = LLMConfig(dialect="gemini_live", model="gemini-live-1", api_key_value="mock", gemini_live_thinking=True)
+        frame = ScreenFrame(jpeg_bytes=b"img", width=800, height=500, seq=1)
+        ex = AsyncMock(side_effect=lambda cmd, _f: ActionResult(command=cmd, ok=True, simulated=False))
+        closed = AsyncMock()
+        br = RealtimeSessionBridge(
+            cfg_getter=lambda: cfg, coord_space_getter=lambda: "pixel", max_steps_getter=lambda: 5,
+            latest_frame_getter=lambda: frame, fresh_frame_capturer=AsyncMock(return_value=None),
+            action_executor=ex, event_emitter=AsyncMock(), label_setter=AsyncMock(),
+            on_task_open=AsyncMock(), on_task_close=closed, pcm24_to_16k=lambda d: d,
+        )
+        br.provider, br._ws_send = "gemini_live", AsyncMock(return_value=True)
+        br.ensure_connected = AsyncMock(return_value=True)
+
+        async def feed(*evs):
+            async def stream():
+                for e in evs:
+                    yield json.dumps(e)
+            await br._consume_gemini_live(stream())
+
+        await feed({"setupComplete": {}})
+        assert await br.submit_text("annotate")
+        dup = {"id": "d1", "name": "desktop_action", "args": {"command": 'label 500 500 "hi"'}}
+        await feed({"toolCall": {"functionCalls": [dup, dup]}}, {"serverContent": {"turnComplete": True, "interactionStatus": "IN_PROGRESS"}})
+        await asyncio.gather(*br._pending.values())
+        closed.assert_not_awaited()
+        await feed({"serverContent": {"turnComplete": True, "interactionStatus": "IDLE"}})
+        closed.assert_awaited_once_with("completed", "completed")
+        replies = [c.args[0]["toolResponse"]["functionResponses"][0] for c in br._ws_send.await_args_list if "toolResponse" in c.args[0]]
+        assert len(replies) == 1 and replies[0]["response"]["ok"] is True
+
+    asyncio.run(_run())
 
 
 # ---------------------------------------------------------------------------
