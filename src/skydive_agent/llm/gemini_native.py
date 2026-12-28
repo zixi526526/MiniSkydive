@@ -774,7 +774,7 @@ class GeminiNativeTransport:
         cfg: Any,
     ) -> AsyncIterator[str]:
         """Run one SSE generation call with optional Pre-TTFT hedging and atomic winner lock."""
-        hedge_enabled = bool(getattr(cfg, "gemini_hedge_enabled", True))
+        hedge_enabled = bool(getattr(cfg, "gemini_hedge_enabled", False))
         can_hedge = hedge_client is not None and self.latency_window.can_hedge(
             model, mode, enabled=hedge_enabled
         )

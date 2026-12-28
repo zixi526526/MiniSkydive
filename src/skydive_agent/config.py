@@ -84,7 +84,7 @@ class LLMConfig:
     gemini_thinking_budget: int | None = None
     gemini_fast_media_resolution: str = "MEDIA_RESOLUTION_MEDIUM"
     gemini_reflect_media_resolution: str = "MEDIA_RESOLUTION_HIGH"
-    gemini_hedge_enabled: bool = True
+    gemini_hedge_enabled: bool = False  # Opt-in Pre-TTFT hedging (extra requests may incur quota/billing cost)
     gemini_fast_hedge_delay_ms: int = 0  # 0 = adaptive
     gemini_reflect_hedge_delay_ms: int = 0  # 0 = adaptive
     gemini_wire_image_format: str = "jpeg"  # "jpeg" | "webp"

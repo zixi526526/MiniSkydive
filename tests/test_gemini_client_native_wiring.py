@@ -63,7 +63,7 @@ def test_fast_and_reflect(mode):
         original = copy.deepcopy(messages)
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
             llm = UnifiedDualModeLLM(cfg, http_client=client)
-            assert llm._ensure_hedge_client() is client
+            assert llm._ensure_hedge_client() is None
             assert [part async for part in llm.stream_fast_action(messages)] == ["tap"]
             assert messages == original
             assert "# plan: click" in str(requests[0])
@@ -111,7 +111,7 @@ def test_native_rescue_preserves_schema_and_config():
 @pytest.mark.parametrize("dialect", ["gemini_native", "gemini", "deepseek"])
 def test_session_pools_and_prewarm(dialect):
     async def run():
-        cfg = LLMConfig(dialect=dialect)
+        cfg = LLMConfig(dialect=dialect, gemini_hedge_enabled=True)
         parent = UnifiedDualModeLLM(cfg, coord_space="normalized")
         parent._native_state["evict_watermark"] = 7
         child = parent.for_session("child")
@@ -142,6 +142,24 @@ def test_session_pools_and_prewarm(dialect):
         assert not hedge.is_closed and not parent._client.is_closed
         await parent.aclose()
         assert hedge.is_closed and parent._client.is_closed
+
+    asyncio.run(run())
+
+
+def test_hedging_disabled_by_default():
+    async def run():
+        cfg = LLMConfig(dialect="gemini_native")
+        assert cfg.gemini_hedge_enabled is False
+        llm = UnifiedDualModeLLM(cfg)
+        try:
+            warm = AsyncMock(return_value=2.0)
+            llm._native_transport.prewarm = warm
+            assert llm._ensure_hedge_client() is None
+            assert await llm.prewarm() == 2.0
+            assert warm.await_count == 1
+            assert warm.await_args_list[0].args[0] is llm._client
+        finally:
+            await llm.aclose()
 
     asyncio.run(run())
 
