@@ -42,8 +42,22 @@ from ..audio.asr import (
     list_asr_model_profiles,
     normalize_local_asr_profile,
 )
-from ..config import AppConfig, sanitize_ascii_field
+from ..config import (
+    AppConfig,
+    apply_gemini_http_robust_preset,
+    restore_gemini_http_preset,
+    sanitize_ascii_field,
+)
 from ..context.history_store import HistoryStore, frame_retention_from_config
+from ..llm.gemini_http import (
+    DEFAULT_HTTP_MODEL,
+    DEFAULT_HTTP_URL,
+    gemini_http_origin,
+    is_gemini_http,
+    is_gemini_http_dialect,
+    normalize_http_dialect,
+    strip_url_query_key,
+)
 from ..llm.realtime_bridge import resolve_realtime_provider
 from .console_ui import CONSOLE_HTML
 from .security import LocalOriginGuard
@@ -205,21 +219,36 @@ def create_app(cfg: AppConfig | None = None, *, runtime: SkyDiveRuntime | None =
         return JSONResponse(data)
 
     async def get_config(_req: Request) -> JSONResponse:
+        if is_gemini_http_dialect(rt.cfg.llm.dialect) or is_gemini_http(rt.cfg.llm):
+            clean_base_url, _ = strip_url_query_key(rt.cfg.llm.base_url)
+            resolved_ep = clean_base_url or DEFAULT_HTTP_URL
+            has_llm_key = bool(rt.cfg.llm.api_key(endpoint=resolved_ep))
+        else:
+            clean_base_url = rt.cfg.llm.base_url
+            has_llm_key = bool(rt.cfg.llm.api_key())
         return JSONResponse(
             {
-                "url": rt.cfg.llm.base_url,
+                "url": clean_base_url,
                 "model": rt.cfg.llm.model,
-                "has_token": bool(rt.cfg.llm.api_key()),
+                "has_token": has_llm_key,
                 "asr_has_token": bool(rt.cfg.asr.api_key()),
                 "virtual_cursor": bool(rt.cfg.agent.virtual_cursor),
                 "display_target": rt.cfg.agent.display_target,
                 "realtime_provider": resolve_realtime_provider(rt.cfg.llm),
                 "llm": {
                     "dialect": rt.cfg.llm.dialect,
-                    "base_url": rt.cfg.llm.base_url,
+                    "base_url": clean_base_url,
                     "model": rt.cfg.llm.model,
-                    "has_api_key": bool(rt.cfg.llm.api_key()),
+                    "fast_model": rt.cfg.llm.fast_model,
+                    "transport": rt.cfg.llm.gemini_http_transport,
+                    "has_api_key": has_llm_key,
                     "realtime_provider": resolve_realtime_provider(rt.cfg.llm),
+                },
+                "agent": {
+                    "coord_space": rt.cfg.agent.coord_space,
+                    "gemini_fast_profile": rt.cfg.agent.gemini_fast_profile,
+                    "gemini_batch_max_gui_actions": int(rt.cfg.agent.gemini_batch_max_gui_actions),
+                    "adaptive_settle_enabled": rt.cfg.agent.adaptive_settle_enabled,
                 },
                 "asr": {
                     "mode": rt.cfg.asr.mode,
@@ -305,9 +334,11 @@ def create_app(cfg: AppConfig | None = None, *, runtime: SkyDiveRuntime | None =
         if "rate" not in tts_in and body.get("tts_rate") is not None:
             tts_in["rate"] = body["tts_rate"]
 
+        agent_in = dict(body.get("agent")) if isinstance(body.get("agent"), dict) else {}
+        preset_in = str(body.get("preset") or "").strip().lower()
         vcur_in = body.get("virtual_cursor")
-        if vcur_in is None and isinstance(body.get("agent"), dict):
-            vcur_in = body["agent"].get("virtual_cursor")
+        if vcur_in is None:
+            vcur_in = agent_in.get("virtual_cursor")
 
         cap_in = dict(body.get("capture")) if isinstance(body.get("capture"), dict) else {}
         if "max_edge" not in cap_in and body.get("watch_max_edge") is not None:
@@ -322,6 +353,11 @@ def create_app(cfg: AppConfig | None = None, *, runtime: SkyDiveRuntime | None =
 
         all_rts = [rt, *sessions._sessions.values(), *(s.runtime for s in sessions._app_sessions.values())]
         for r in all_rts:
+            previous_origin = gemini_http_origin(r.cfg.llm)
+            previous_dialect = (r.cfg.llm.dialect or "").strip().lower()
+            was_gemini_http = is_gemini_http(r.cfg.llm)
+            explicit_llm_keys: set[str] = set()
+            explicit_agent_keys: set[str] = set()
             if isinstance(vcur_in, bool):
                 r.cfg.agent.virtual_cursor = vcur_in
             if isinstance(disp_in, (str, int)) and str(disp_in).strip():
@@ -340,20 +376,119 @@ def create_app(cfg: AppConfig | None = None, *, runtime: SkyDiveRuntime | None =
                     r.cfg.agent.jpeg_quality = max(30, min(95, int(cap_in["jpeg_quality"])))
                 except (TypeError, ValueError):
                     pass
+            url_or_dialect_changed = False
             if isinstance(llm_in.get("dialect"), str) and llm_in["dialect"].strip():
-                r.cfg.llm.dialect = llm_in["dialect"].strip()
-            if isinstance(llm_in.get("base_url"), str) and _clean_ascii_field(llm_in["base_url"]):
-                r.cfg.llm.base_url = _clean_ascii_field(llm_in["base_url"]).rstrip("/")
-                if hasattr(r.llm, "_dedup_checked"):
-                    r.llm._dedup_checked = False  # type: ignore[attr-defined]
-                    r.llm._dedup_enabled = False  # type: ignore[attr-defined]
-                    r.llm._uploaded_img_keys.clear()  # type: ignore[attr-defined]
+                norm_dialect = normalize_http_dialect(llm_in["dialect"])
+                if norm_dialect != r.cfg.llm.dialect:
+                    url_or_dialect_changed = True
+                r.cfg.llm.dialect = norm_dialect
             if isinstance(llm_in.get("model"), str) and _clean_ascii_field(llm_in["model"]):
                 r.cfg.llm.model = _clean_ascii_field(llm_in["model"])
+            elif is_gemini_http_dialect(r.cfg.llm.dialect):
+                cur_m_low = (r.cfg.llm.model or "").strip().lower()
+                if "gemini" in cur_m_low and (
+                    "-live" in cur_m_low or "_live" in cur_m_low or cur_m_low.endswith("live")
+                ):
+                    r.cfg.llm.model = DEFAULT_HTTP_MODEL
+            if isinstance(llm_in.get("fast_model"), str):
+                r.cfg.llm.fast_model = _clean_ascii_field(llm_in["fast_model"])
+                explicit_llm_keys.add("fast_model")
+            if isinstance(llm_in.get("gemini_http_transport"), str):
+                tr_val = llm_in["gemini_http_transport"].strip().lower()
+                if tr_val in ("openai_compat", "native", "auto"):
+                    r.cfg.llm.gemini_http_transport = tr_val
+                    explicit_llm_keys.add("gemini_http_transport")
+            if isinstance(agent_in.get("coord_space"), str):
+                cs_val = agent_in["coord_space"].strip().lower()
+                if cs_val in ("pixel", "normalized"):
+                    r.cfg.agent.coord_space = cs_val
+                    explicit_agent_keys.add("coord_space")
+            if isinstance(agent_in.get("gemini_fast_profile"), str):
+                fp_val = agent_in["gemini_fast_profile"].strip().lower()
+                if fp_val in ("off", "auto", "on"):
+                    r.cfg.agent.gemini_fast_profile = fp_val
+                    explicit_agent_keys.add("gemini_fast_profile")
+            if agent_in.get("gemini_batch_max_gui_actions") is not None:
+                try:
+                    r.cfg.agent.gemini_batch_max_gui_actions = max(1, min(2, int(agent_in["gemini_batch_max_gui_actions"])))
+                    explicit_agent_keys.add("gemini_batch_max_gui_actions")
+                except (TypeError, ValueError):
+                    pass
+            if isinstance(agent_in.get("adaptive_settle_enabled"), str):
+                as_val = agent_in["adaptive_settle_enabled"].strip().lower()
+                if as_val in ("off", "auto", "on"):
+                    r.cfg.agent.adaptive_settle_enabled = as_val
+                    explicit_agent_keys.add("adaptive_settle_enabled")
+            incoming_url = llm_in.get("base_url")
+            if isinstance(incoming_url, str):
+                cleaned_url = _clean_ascii_field(incoming_url)
+                if is_gemini_http_dialect(r.cfg.llm.dialect):
+                    cleaned_url, _ = strip_url_query_key(cleaned_url)
+                cleaned_url = cleaned_url.rstrip("/")
+                if cleaned_url:
+                    r.cfg.llm.base_url = cleaned_url
+                    url_or_dialect_changed = True
+                elif is_gemini_http_dialect(r.cfg.llm.dialect):
+                    r.cfg.llm.base_url = DEFAULT_HTTP_URL
+                    url_or_dialect_changed = True
+            if is_gemini_http_dialect(r.cfg.llm.dialect) and r.cfg.llm.base_url.lower().startswith(("ws://", "wss://")):
+                r.cfg.llm.base_url = DEFAULT_HTTP_URL
+                url_or_dialect_changed = True
+            if is_gemini_http(r.cfg.llm) and "?" in r.cfg.llm.base_url:
+                stripped_u, _ = strip_url_query_key(r.cfg.llm.base_url)
+                r.cfg.llm.base_url = stripped_u.rstrip("/")
+            r.cfg._explicit_llm_keys.update(explicit_llm_keys)
+            r.cfg._explicit_agent_keys.update(explicit_agent_keys)
+            now_gemini_http = is_gemini_http(r.cfg.llm)
+            preset_changed = False
+            if (not was_gemini_http and now_gemini_http) or (now_gemini_http and preset_in == "gemini_http"):
+                snap = apply_gemini_http_robust_preset(
+                    r.cfg,
+                    explicit_llm_keys=r.cfg._explicit_llm_keys,
+                    explicit_agent_keys=r.cfg._explicit_agent_keys,
+                )
+                for k, v in snap.items():
+                    r.cfg._gemini_preset_snapshot.setdefault(k, v)
+                preset_changed = True
+            elif was_gemini_http and not now_gemini_http:
+                if r.cfg._gemini_preset_snapshot:
+                    restore_gemini_http_preset(
+                        r.cfg,
+                        r.cfg._gemini_preset_snapshot,
+                        explicit_llm_keys=explicit_llm_keys,
+                        explicit_agent_keys=explicit_agent_keys,
+                    )
+                    r.cfg._gemini_preset_snapshot.clear()
+                    preset_changed = True
+            if preset_changed or url_or_dialect_changed or explicit_agent_keys:
+                if hasattr(r.llm, "coord_space"):
+                    r.llm.coord_space = r.cfg.agent.coord_space  # type: ignore[attr-defined]
+                if hasattr(r.executor, "coord_space"):
+                    r.executor.coord_space = r.cfg.agent.coord_space  # type: ignore[attr-defined]
+                local_macos = getattr(r.executor, "_local_macos", None)
+                if local_macos is not None and hasattr(local_macos, "coord_space"):
+                    local_macos.coord_space = r.cfg.agent.coord_space
+                alt_executors = getattr(r.executor, "_alt_executors", None)
+                if isinstance(alt_executors, dict):
+                    for alt_ex in alt_executors.values():
+                        if hasattr(alt_ex, "coord_space"):
+                            alt_ex.coord_space = r.cfg.agent.coord_space
+                if hasattr(r, "sync_target_prompt"):
+                    r.sync_target_prompt()
+            if url_or_dialect_changed and hasattr(r.llm, "_dedup_checked"):
+                r.llm._dedup_checked = False  # type: ignore[attr-defined]
+                r.llm._dedup_enabled = False  # type: ignore[attr-defined]
+                r.llm._uploaded_img_keys.clear()  # type: ignore[attr-defined]
+            current_origin = gemini_http_origin(r.cfg.llm)
+            current_dialect = (r.cfg.llm.dialect or "").strip().lower()
+            origin_changed = current_origin != previous_origin
             if isinstance(llm_in.get("api_key"), str):
                 val = _clean_ascii_field(llm_in["api_key"])
                 r.cfg.llm.api_key_value = val
                 r.cfg.llm.api_key_cleared = val == ""
+            elif origin_changed or (previous_origin is not None and current_dialect != previous_dialect and current_origin is None):
+                r.cfg.llm.api_key_value = ""
+                r.cfg.llm.api_key_cleared = True
             if isinstance(asr_in.get("mode"), str) and asr_in["mode"].strip():
                 r.cfg.asr.mode = asr_in["mode"].strip()
             if isinstance(asr_in.get("local_profile"), str) and asr_in["local_profile"].strip():

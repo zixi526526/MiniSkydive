@@ -18,7 +18,9 @@ import shlex
 import threading
 import time
 import uuid
-from dataclasses import dataclass, field
+from concurrent.futures import Future, ThreadPoolExecutor, wait
+from dataclasses import dataclass, field, replace
+from threading import RLock, local
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -427,6 +429,12 @@ def parse_recall_directive(plan: str) -> dict[str, Any] | None:
     return {**base_res, "keyword": " ".join(cleaned).strip()}
 
 
+@dataclass
+class _FrameWrite:
+    frame: ScreenFrame | None
+    label: str
+
+
 class HistoryStore:
     def __init__(
         self,
@@ -454,6 +462,10 @@ class HistoryStore:
         self.frames_dir = self.session_dir / "frames"
         self.history_path = self.session_dir / "history.txt"
         self.events_path = self.session_dir / "events.jsonl"
+        self._io_executor: ThreadPoolExecutor | None = None
+        self._io_lock = RLock()
+        self._io_local = local()
+        self._pending_futures: dict[Future[None], _FrameWrite] = {}
         self._event_seq = 0
         self._event_writer_id = uuid.uuid4().hex
         self._entry_cache: dict[str, tuple[int, int, list[tuple[datetime, list[str], Path]]]] = {}
@@ -492,6 +504,9 @@ class HistoryStore:
         return max_seq
 
     def _append_line(self, line: str) -> None:
+        # Keep synchronous log entries behind previously submitted screenshots.
+        if self._pending_futures and not getattr(self._io_local, "writing", False):
+            self.flush()
         with self.history_path.open("a", encoding="utf-8") as fh:
             fh.write(line.rstrip("\n") + "\n")
 
@@ -670,6 +685,53 @@ class HistoryStore:
             display_bounds=frame.display_bounds,
             display_id=frame.display_id,
         )
+
+    def _write_frame(self, job: _FrameWrite) -> None:
+        self._io_local.writing = True
+        try:
+            if job.frame is not None:
+                self.save_frame(job.frame, label=job.label)
+        except OSError:
+            # Archival is best effort. Keep processing later frames.
+            pass
+        finally:
+            self._io_local.writing = False
+
+    def _forget_write(self, future: Future[None]) -> None:
+        with self._io_lock:
+            self._pending_futures.pop(future, None)
+
+    def save_frame_async(self, frame: ScreenFrame, *, label: str = "frame") -> ScreenFrame:
+        stamp = datetime.fromtimestamp(frame.ts).strftime("%Y%m%d_%H%M%S_%f")[:-3]
+        ext = "png" if "png" in frame.mime_type.lower() else "jpg"
+        fpath = self.frames_dir / f"seq_{frame.seq:04d}_{label}_{stamp}.{ext}"
+        with self._io_lock:
+            if self._io_executor is None:
+                self._io_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="skydive-io")
+            job = _FrameWrite(frame, label)
+            future = self._io_executor.submit(self._write_frame, job)
+            self._pending_futures[future] = job
+            future.add_done_callback(self._forget_write)
+            if len(self._pending_futures) > 64:
+                for pending, queued in self._pending_futures.items():
+                    if queued.label in ("watch", "during_think") and pending.cancel():
+                        # The executor still holds the cancelled work item until dequeued.
+                        queued.frame = None
+                        break
+        return replace(frame, saved_path=str(fpath))
+
+    def flush(self, timeout_s: float = 5.0) -> None:
+        with self._io_lock:
+            pending = tuple(self._pending_futures)
+        if pending:
+            wait(pending, timeout=timeout_s)
+
+    def close(self) -> None:
+        self.flush()
+        with self._io_lock:
+            executor, self._io_executor = self._io_executor, None
+        if executor is not None:
+            executor.shutdown(wait=True)
 
     def log_user_input(self, text: str, *, source: str, ts: float | None = None) -> None:
         self._append_line(f"[{format_ts(ts)}] [USER:{source}] {text}")
@@ -904,6 +966,7 @@ class HistoryStore:
 
     def time_bounds(self) -> tuple[str, str] | None:
         """Return `(earliest_ts_str, latest_ts_str)` recorded across archived history, or None if empty."""
+        self.flush()
         entries = self._all_entries()
         if not entries:
             return None
@@ -914,6 +977,7 @@ class HistoryStore:
 
     def session_index(self, max_user_items: int = 6) -> str:
         """Compact index of archived time range, entry count, frame count, and recent user requests."""
+        self.flush()
         entries = self._all_entries()
         if not entries:
             return ""
@@ -987,6 +1051,7 @@ class HistoryStore:
         max_images: int = 4,
     ) -> HistoryRecallResult:
         """Retrieve BOTH operations/events AND screenshots from archived history within a time or index range."""
+        self.flush()
         entries = self._all_entries()
         if not entries:
             now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
