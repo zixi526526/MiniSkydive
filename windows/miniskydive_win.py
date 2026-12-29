@@ -27,6 +27,7 @@ from collections import deque
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import numpy as np
 
@@ -46,6 +47,13 @@ from skydive_agent.actions.windows_executor import (
 from skydive_agent.audio.tts import LocalDesktopTTSPlayer
 from skydive_agent.api.skydive_session import resample_pcm16
 from skydive_agent.audio.mic import enqueue_audio_chunk
+from skydive_agent.llm.gemini_http import (
+    DEFAULT_HTTP_MODEL,
+    DEFAULT_HTTP_URL,
+    is_gemini_http_dialect,
+    normalize_http_dialect,
+    strip_url_query_key,
+)
 from skydive_agent.types import ActionCommand, ScreenFrame
 
 if __package__:
@@ -126,12 +134,48 @@ def _load_saved_win_settings() -> dict[str, Any]:
     return {}
 
 
+def _settings_llm_destination(dialect: str | None, url: str | None) -> tuple[str, str]:
+    raw_d = (dialect or "deepseek").strip().lower()
+    if is_gemini_http_dialect(raw_d):
+        group = "gemini_http"
+    elif raw_d in ("openai_realtime", "gemini_live"):
+        group = raw_d
+    else:
+        group = "http"
+    clean_u = (url or "").strip()
+    if group in ("gemini_http", "gemini_live"):
+        clean_u, _ = strip_url_query_key(clean_u)
+    parsed = urlparse(clean_u)
+    origin = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}" if parsed.scheme and parsed.netloc else clean_u.rstrip("/").lower()
+    return (group, origin)
+
+
 def _save_win_settings(data: dict[str, Any]) -> None:
     p = _win_settings_path()
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
         existing = _load_saved_win_settings()
-        existing.update({k: v for k, v in data.items() if v is not None})
+        incoming = {k: v for k, v in data.items() if v is not None}
+        if "dialect" in incoming and is_gemini_http_dialect(str(incoming["dialect"])):
+            incoming["dialect"] = normalize_http_dialect(str(incoming["dialect"]))
+        next_dialect = str(incoming.get("dialect", existing.get("dialect", "deepseek")) or "deepseek")
+        if "url" in incoming and isinstance(incoming["url"], str):
+            raw_u = incoming["url"].strip()
+            if is_gemini_http_dialect(next_dialect) or next_dialect.strip().lower() == "gemini_live":
+                raw_u, _ = strip_url_query_key(raw_u)
+            incoming["url"] = raw_u.rstrip("/")
+        prev_dest = _settings_llm_destination(
+            str(existing.get("dialect") or "deepseek"),
+            str(existing.get("url") or ""),
+        )
+        next_dest = _settings_llm_destination(
+            next_dialect,
+            str(incoming.get("url", existing.get("url", "")) or ""),
+        )
+        dest_changed = ("dialect" in incoming or "url" in incoming) and next_dest != prev_dest
+        existing.update(incoming)
+        if dest_changed and not str(incoming.get("token") or "").strip():
+            existing.pop("token", None)
         p.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception as exc:
         print(f"[WIN-SETTINGS] Persist warning: {exc}", flush=True)
@@ -1201,17 +1245,31 @@ class MiniSkydiveWindowsClient(RichWindowsUIMixin):
         c_model_body.pack(fill="x", padx=sp(14), pady=(0, sp(10)))
 
         raw_dialect = str(llm_sec.get("dialect") or "deepseek").strip() or "deepseek"
-        http_dialect_val = raw_dialect if raw_dialect not in ("openai_realtime", "gemini_live") else "deepseek"
+        if is_gemini_http_dialect(raw_dialect):
+            raw_dialect = "gemini"
+        http_dialect_val = (
+            raw_dialect
+            if raw_dialect not in ("gemini", "openai_realtime", "gemini_live")
+            else "deepseek"
+        )
         dialect_var = tk.StringVar(value=raw_dialect)
         dial_row = tk.Frame(c_model_body, bg="#121B2E", bd=0, highlightthickness=0)
         dial_row.pack(fill="x", pady=(0, sp(2)))
 
-        _realtime_default_urls = {
+        _managed_default_urls = {
+            DEFAULT_HTTP_URL,
             "wss://api.openai.com/v1/realtime",
             "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent",
         }
-        _known_default_urls = {"", "http://127.0.0.1:8000/v1"} | _realtime_default_urls
-        _known_default_models = {"", "your-vision-model", "gpt-4o-realtime-preview", "gemini-2.0-flash-live-001"}
+        _known_default_urls = {"", "http://127.0.0.1:8000/v1"} | _managed_default_urls
+        _known_default_models = {
+            "",
+            "your-vision-model",
+            DEFAULT_HTTP_MODEL,
+            "gpt-4o-realtime-preview",
+            "gemini-2.0-flash-live-001",
+            "gemini-live-1",
+        }
 
         url_e: Any = None
         mod_e: Any = None
@@ -1222,7 +1280,14 @@ class MiniSkydiveWindowsClient(RichWindowsUIMixin):
             sel = dialect_var.get()
             cur_u = url_e.get().strip()
             cur_m = mod_e.get().strip()
-            if sel == "openai_realtime":
+            if sel == "gemini":
+                if cur_u in _known_default_urls:
+                    url_e.delete(0, "end")
+                    url_e.insert(0, DEFAULT_HTTP_URL)
+                if cur_m in _known_default_models:
+                    mod_e.delete(0, "end")
+                    mod_e.insert(0, DEFAULT_HTTP_MODEL)
+            elif sel == "openai_realtime":
                 if cur_u in _known_default_urls:
                     url_e.delete(0, "end")
                     url_e.insert(0, "wss://api.openai.com/v1/realtime")
@@ -1235,14 +1300,15 @@ class MiniSkydiveWindowsClient(RichWindowsUIMixin):
                     url_e.insert(0, "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")
                 if cur_m in _known_default_models:
                     mod_e.delete(0, "end")
-                    mod_e.insert(0, "gemini-2.0-flash-live-001")
+                    mod_e.insert(0, "gemini-live-1")
             else:
-                if cur_u in _realtime_default_urls:
+                if cur_u in _managed_default_urls:
                     url_e.delete(0, "end")
-                if cur_m in {"gpt-4o-realtime-preview", "gemini-2.0-flash-live-001"}:
+                if cur_m in {DEFAULT_HTTP_MODEL, "gpt-4o-realtime-preview", "gemini-2.0-flash-live-001", "gemini-live-1"}:
                     mod_e.delete(0, "end")
 
         make_pill_radio(dial_row, "HTTP Vision LLM", dialect_var, http_dialect_val, _on_dialect_selected)
+        make_pill_radio(dial_row, "Gemini HTTP", dialect_var, "gemini", _on_dialect_selected)
         make_pill_radio(dial_row, "OpenAI Realtime", dialect_var, "openai_realtime", _on_dialect_selected)
         make_pill_radio(dial_row, "Gemini Live", dialect_var, "gemini_live", _on_dialect_selected)
 
@@ -1519,8 +1585,12 @@ class MiniSkydiveWindowsClient(RichWindowsUIMixin):
             if clean_tts_voice:
                 tts_payload["voice"] = clean_tts_voice
 
+            sel_dialect = dialect_var.get()
+            if is_gemini_http_dialect(sel_dialect) or sel_dialect.lower() == "gemini_live":
+                clean_url, _ = strip_url_query_key(clean_url)
+                clean_url = clean_url.rstrip("/")
             payload: dict[str, Any] = {
-                "dialect": dialect_var.get(),
+                "dialect": sel_dialect,
                 "url": clean_url,
                 "model": clean_model,
                 "virtual_cursor": self.virtual_cursor_enabled,
@@ -1528,12 +1598,14 @@ class MiniSkydiveWindowsClient(RichWindowsUIMixin):
                 "asr": asr_payload,
                 "tts": tts_payload,
             }
+            if is_gemini_http_dialect(sel_dialect):
+                payload["preset"] = "gemini_http"
             if clean_key:
                 payload["token"] = clean_key
             if cap_payload:
                 payload["capture"] = cap_payload
             persist_rec: dict[str, Any] = {
-                "dialect": dialect_var.get(),
+                "dialect": sel_dialect,
                 "url": clean_url,
                 "model": clean_model,
                 "asr_mode": sel_asr_mode,
@@ -1942,9 +2014,15 @@ class MiniSkydiveWindowsClient(RichWindowsUIMixin):
         http_base = self._http_base()
         cfg_payload: dict[str, Any] = {}
         if saved.get("dialect"):
-            cfg_payload["dialect"] = str(saved["dialect"])
+            saved_dialect = str(saved["dialect"])
+            cfg_payload["dialect"] = saved_dialect
+            if is_gemini_http_dialect(saved_dialect):
+                cfg_payload["preset"] = "gemini_http"
         if saved.get("url"):
-            cfg_payload["url"] = _clean_ascii_field(str(saved["url"]))
+            hydrated_url = _clean_ascii_field(str(saved["url"]))
+            if is_gemini_http_dialect(str(saved.get("dialect") or "")) or str(saved.get("dialect") or "").lower() == "gemini_live":
+                hydrated_url, _ = strip_url_query_key(hydrated_url)
+            cfg_payload["url"] = hydrated_url.rstrip("/")
         if saved.get("model"):
             cfg_payload["model"] = _clean_ascii_field(str(saved["model"]))
         if saved.get("token"):
