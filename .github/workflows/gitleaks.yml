@@ -1,0 +1,49 @@
+name: Gitleaks
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '23 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    if: github.repository == 'zixi526526/MiniSkydive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install verified Gitleaks 8.30.1
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o scanner.tgz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  scanner.tgz' | sha256sum -c -
+          tar xzf scanner.tgz gitleaks
+      - name: Scan Git history
+        run: |
+          range=HEAD
+          case "$GITHUB_EVENT_NAME" in
+            schedule|workflow_dispatch) range='--all' ;;
+          esac
+          # Keep the report on the ephemeral runner. Never print matched lines.
+          report="$RUNNER_TEMP/findings.json"
+          trap 'rm -f "$report"' EXIT
+          "$RUNNER_TEMP/gitleaks" git . --config .github/gitleaks.toml \
+            --ignore-gitleaks-allow --gitleaks-ignore-path "$RUNNER_TEMP" \
+            --log-opts="--full-history -m $range" --redact=100 \
+            --report-path "$report" --exit-code 42 || {
+              status=$?
+              if [ "$status" = 42 ]; then
+                jq -r '.[] | [.RuleID, .Commit[:12], .File, .StartLine] | @json' "$report"
+                echo "::error::Potential secrets detected. Review the listed commits and rotate exposed credentials."
+              fi
+              exit "$status"
+            }

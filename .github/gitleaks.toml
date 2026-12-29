@@ -1,0 +1,20 @@
+[extend]
+useDefault = true
+
+# Only these exact non-secret identifiers in their original files.
+[[allowlists]]
+description = "Android dependency cache identifier"
+condition = "AND"
+paths = ['''^\.github/workflows/ci\.yml$''']
+regexTarget = "line"
+regexes = ['''^\s*key: sherpa-onnx-aar-v2\.0\.4\s*$''']
+
+[[allowlists]]
+description = "Arena browser storage names"
+condition = "AND"
+paths = ['''^skydive-arena/cups\.html$''']
+regexTarget = "secret"
+regexes = [
+  "^livecua[.]arena[.]A1[.]runs[.]v1[.]1$",
+  "^livecua[.]arena[.]A1[.]prefs[.]v1$",
+]
